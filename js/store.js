@@ -5,6 +5,7 @@
       SUPABASE_URL: "",
       SUPABASE_ANON_KEY: "",
       ADMIN_USER: "nonicon",
+      ADMIN_EMAIL: "",
       ADMIN_EMAIL_DOMAIN: "downtoload.app",
       SITE_NAME: "Downtoload"
     },
@@ -26,6 +27,20 @@
   const LS_KEY = "downtoload.projects.v1";
   const SESSION_KEY = "downtoload.demo.session";
   const DEMO_PASSWORD = "565656";
+
+  // Limite do plano grátis do Supabase para cada arquivo no Storage.
+  const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+  function friendlyUploadError(error) {
+    const text = `${error && error.message ? error.message : ""} ${error && error.statusCode ? error.statusCode : ""}`;
+    if (/maximum allowed size|payload too large|entity too large|413/i.test(text)) {
+      return new Error(
+        "O arquivo passa do limite de 50 MB por arquivo do Supabase (plano grátis). " +
+          "Comprima o arquivo ou use um link externo (GitHub Releases, Google Drive…)."
+      );
+    }
+    return error;
+  }
 
   const CATEGORIES = ["Apps", "Jogos", "Ferramentas", "Design", "Mídia", "Outros"];
 
@@ -135,6 +150,13 @@
       return fileToDataUrl(file);
     }
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new Error(
+        `"${file.name}" tem ${(file.size / 1024 / 1024).toFixed(0)} MB e passa do limite de 50 MB por arquivo do Supabase. ` +
+          "Comprima o arquivo ou use um link externo (GitHub Releases, Google Drive…)."
+      );
+    }
+
     const safeName = String(file.name || "arquivo")
       .normalize("NFKD")
       .replace(/[^\w.-]+/g, "-")
@@ -146,7 +168,7 @@
       upsert: false,
       contentType: file.type || "application/octet-stream"
     });
-    if (error) throw error;
+    if (error) throw friendlyUploadError(error);
 
     return client.storage.from("files").getPublicUrl(path).data.publicUrl;
   }
@@ -172,6 +194,7 @@
       icon: project.icon || "app",
       version: project.version || "1.0",
       category: project.category || "Outros",
+      owner: String(project.owner || "").trim() || "Discobak",
       featured: !!project.featured
     };
     const rows = cleanVariants(variants);
@@ -197,24 +220,32 @@
       return entry.id;
     }
 
-    let pid = id;
-    if (id) {
-      const { error } = await client.from("projects").update(payload).eq("id", id);
-      if (error) throw error;
+    // Escreve o projeto. Se o banco ainda não tiver a coluna `owner`
+    // (schema.sql antigo), tenta de novo sem ela em vez de falhar.
+    async function writeProject() {
+      const attempt = (p) =>
+        id
+          ? client.from("projects").update(p).eq("id", id)
+          : client.from("projects").insert(p).select("id").single();
+      let res = await attempt(payload);
+      const msg = (res.error && res.error.message) || "";
+      if (res.error && /owner/i.test(msg) && /column|schema cache|could not find/i.test(msg)) {
+        const semOwner = Object.assign({}, payload);
+        delete semOwner.owner;
+        res = await attempt(semOwner);
+      }
+      if (res.error) throw res.error;
+      return id || res.data.id;
+    }
 
+    const pid = await writeProject();
+
+    if (id) {
       const { error: delError } = await client
         .from("variants")
         .delete()
         .eq("project_id", id);
       if (delError) throw delError;
-    } else {
-      const { data, error } = await client
-        .from("projects")
-        .insert(payload)
-        .select("id")
-        .single();
-      if (error) throw error;
-      pid = data.id;
     }
 
     if (rows.length) {
@@ -236,13 +267,21 @@
 
   function mapEmail(user) {
     const value = String(user || "").trim();
-    return value.includes("@") ? value : value + "@" + cfg.ADMIN_EMAIL_DOMAIN;
+    if (value.includes("@")) return value.toLowerCase();
+    if (cfg.ADMIN_EMAIL) return String(cfg.ADMIN_EMAIL).trim().toLowerCase();
+    return value.toLowerCase() + "@" + cfg.ADMIN_EMAIL_DOMAIN;
   }
+
+  const emailHint =
+    "O Supabase recusa e-mails de domínios que não existem (ex: downtoload.app). " +
+    "Use um e-mail real (Gmail, Outlook…) ou crie o usuário em Authentication → Users.";
 
   async function signIn(user, password) {
     if (demo) {
+      const raw = String(user || "").trim().toLowerCase();
       const okUser =
-        String(user || "").trim().toLowerCase() === String(cfg.ADMIN_USER).toLowerCase();
+        raw === String(cfg.ADMIN_USER).toLowerCase() ||
+        (!!cfg.ADMIN_EMAIL && raw === String(cfg.ADMIN_EMAIL).trim().toLowerCase());
       if (okUser && password === DEMO_PASSWORD) {
         sessionStorage.setItem(SESSION_KEY, "1");
         return { user: { email: mapEmail(user) } };
@@ -254,13 +293,19 @@
     const first = await client.auth.signInWithPassword({ email, password });
     if (!first.error) return first.data.user;
 
-    if (!/invalid login/i.test(first.error.message || "")) throw first.error;
+    if (!/invalid login/i.test(first.error.message || "")) {
+      if (/invalid/i.test(first.error.message || "")) throw new Error(emailHint);
+      throw first.error;
+    }
 
     // Primeiro acesso: tenta criar o usuário admin automaticamente.
     const signup = await client.auth.signUp({ email, password });
     if (signup.error) {
       if (/already registered/i.test(signup.error.message || "")) {
         throw new Error("Usuário ou senha incorretos.");
+      }
+      if (/invalid|not authorized|rate limit|sending/i.test(signup.error.message || "")) {
+        throw new Error(emailHint);
       }
       throw signup.error;
     }
@@ -298,6 +343,7 @@
     client,
     CATEGORIES,
     PLATFORMS,
+    MAX_UPLOAD_BYTES,
     listProjects,
     saveProject,
     deleteProject,

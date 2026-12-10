@@ -56,6 +56,8 @@
   const platformsOf = (project) =>
     [...new Set((project.variants || []).map((v) => v.platform).filter(Boolean))];
 
+  const ownerOf = (project) => String(project.owner || "").trim() || "Discobak";
+
   function card(project) {
     const plats = platformsOf(project);
     const first = (project.variants || [])[0];
@@ -75,6 +77,7 @@
         .slice(0, 4)
         .map((p) => `<span class="plat">${I.platform(p)} ${esc(p)}</span>`)
         .join("")}</div>
+      <p class="card-owner">por <b>${esc(ownerOf(project))}</b></p>
       <div class="card-foot">
         ${
           first
@@ -96,6 +99,7 @@
         project.description,
         project.notes,
         project.category,
+        ownerOf(project),
         ...(project.variants || []).map((v) => `${v.platform} ${v.label}`)
       ]
         .join(" ")
@@ -124,10 +128,14 @@
 
   function renderCategories() {
     const cats = ["Todos", ...CATEGORIES];
+    const counts = { Todos: projects.length };
+    projects.forEach((p) => {
+      if (p.category) counts[p.category] = (counts[p.category] || 0) + 1;
+    });
     catbar.innerHTML = cats
       .map(
         (c) =>
-          `<button class="chip-filter ${c === category ? "active" : ""}" data-cat="${c}">${c}</button>`
+          `<button class="chip-filter ${c === category ? "active" : ""}" data-cat="${c}">${c}<span class="cat-count">${counts[c] || 0}</span></button>`
       )
       .join("");
   }
@@ -153,6 +161,7 @@
         </div>
         <button class="modal-close" data-close aria-label="Fechar">${I.icons.close}</button>
       </div>
+      <p class="modal-owner">Dono do projeto: <b>${esc(ownerOf(project))}</b></p>
       <p class="modal-desc">${esc(project.description || project.bio || "Sem descrição.")}</p>
       ${
         project.notes
@@ -215,7 +224,10 @@
       projects = [];
     }
 
+    document.body.classList.add("play-in");
     render();
+    renderCategories();
+    setTimeout(() => document.body.classList.remove("play-in"), 1600);
 
     if (window.DL.needsSetup) {
       const note = document.getElementById("setupNote");

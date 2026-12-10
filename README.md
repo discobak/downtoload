@@ -44,15 +44,21 @@ Isso cria:
 - permissões e **RLS** (leitura pública, escrita só para logado)
 - bucket `icons` (ícones) e `files` (downloads) + policies
 
-### 2.2 Liberar o login automático do admin
-- **Authentication → Providers → Email**
-- Desmarque **"Confirm email"**
+### 2.2 Criar o usuário admin (e-mail real)
+O Supabase **recusa e-mails de domínios que não existem** (erro
+`Email address "..." is invalid`). Por isso `nonicon@downtoload.app` não
+funciona: o domínio não tem registro MX.
 
-Assim, no primeiro login com `nonicon` / `565656`, o site cria o usuário
-`nonicon@downtoload.app` automaticamente.
+1. **Authentication → Users → Add user**
+2. E-mail: um **e-mail real seu** (Gmail, Outlook, etc.)
+3. Senha: `565656`
+4. Marque **Auto Confirm User** e salve
 
-> Alternativa: **Authentication → Users → Add user**, e-mail
-> `nonicon@downtoload.app`, senha `565656`, marcando **Auto Confirm User**.
+Depois entre no painel digitando **esse e-mail** + `565656`.
+
+> Quer continuar digitando só `nonicon`? Preencha `ADMIN_EMAIL` em
+> `js/config.js` com o e-mail real que você cadastrou. O site converte
+> automaticamente.
 
 ### 2.3 Chaves
 Em **Project Settings → API**, copie **Project URL** e **anon/publishable key**
@@ -62,7 +68,8 @@ e cole em `js/config.js`:
 window.DOWNTOLOAD_CONFIG = {
   SUPABASE_URL: "https://SEU-PROJETO.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_...",
-  ADMIN_USER: "nonicon",
+  ADMIN_USER: "nonicon",          // atalho usado no modo demo
+  ADMIN_EMAIL: "",                // e-mail real do admin (opcional)
   ADMIN_EMAIL_DOMAIN: "downtoload.app",
   SITE_NAME: "Downtoload"
 };
@@ -76,7 +83,8 @@ window.DOWNTOLOAD_CONFIG = {
 ## 3. Usar o painel
 
 1. Abra `/admin.html`
-2. Entre com **nonicon** / **565656**
+2. Entre com o **e-mail real** cadastrado no Supabase + senha `565656`
+   (no modo demo: `nonicon` / `565656`)
 3. Clique em **+ Novo projeto**
 4. Preencha nome, bio, descrição, versão, categoria e ícone
    (escolha um ícone SVG, cole uma URL ou envie uma imagem)
@@ -97,7 +105,16 @@ Recursos do painel:
 
 > **Arquivos de download:** vão para o bucket `files` do Supabase Storage.
 > No plano grátis o limite é **50 MB por arquivo** e **1 GB** de armazenamento.
-> Para arquivos maiores, use um plano pago ou cole um link externo.
+>
+> Para arquivos maiores (um APK de 200 MB, por exemplo), use o
+> **GitHub Releases** (aceita até 2 GB por arquivo e é grátis):
+> 1. No repositório do projeto, abra **Releases → Draft a new release**
+> 2. Anexe o APK/ZIP/EXE e publique
+> 3. Clique com o botão direito no arquivo anexado → **Copiar link**
+> 4. No painel, cole esse link no campo da variante (sem enviar arquivo)
+>
+> O botão “Baixar” do site aponta direto para o link — o visitante não vê
+> a página do GitHub.
 
 ---
 

@@ -8,9 +8,15 @@ window.DOWNTOLOAD_CONFIG = {
   SUPABASE_URL: "https://amfbsseqmlbcyspgvvhk.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_hoQE6KMuF69WaerDsnwXjQ_pmFJooJc",
 
-  // Login do painel: digite "nonicon" e a senha "565656".
-  // O site converte o usuário para o e-mail abaixo no Supabase Auth.
+  // Login do painel.
+  // No modo demo: usuário "nonicon" e senha "565656".
+  // No Supabase: use um e-mail REAL (Gmail, Outlook…), porque o Supabase
+  // recusa domínios que não existem (ex: downtoload.app).
+  //
+  // Se você preencher ADMIN_EMAIL, o login "nonicon" passa a apontar
+  // para esse e-mail. Sem ele, digite o e-mail completo no campo usuário.
   ADMIN_USER: "nonicon",
+  ADMIN_EMAIL: "",
   ADMIN_EMAIL_DOMAIN: "downtoload.app",
 
   SITE_NAME: "Downtoload"

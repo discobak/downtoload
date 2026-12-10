@@ -13,8 +13,8 @@
   <header class="topbar">
     <div class="topbar-in">
       <a class="brand" href="index.html" aria-label="Downtoload — início">
-        <img src="assets/logo.svg" alt="">
-        <span>Down<b>toload</b></span>
+        <img class="brand-icon" src="assets/logo.svg" alt="">
+        <img class="brand-logo" src="assets/dtl-logo.svg" alt="Downtoload">
       </a>
       <div class="top-actions">
         <a class="btn ghost" href="index.html">← Voltar ao site</a>
@@ -26,8 +26,8 @@
   <section class="login-wrap" id="loginView">
     <div class="login-card">
       <div class="brand">
-        <img src="assets/logo.svg" alt="">
-        <span>Down<b>toload</b></span>
+        <img class="brand-icon" src="assets/logo.svg" alt="">
+        <img class="brand-logo" src="assets/dtl-logo.svg" alt="Downtoload">
       </div>
       <h1>Painel do dono</h1>
       <p>Entre para gerenciar o catálogo</p>
@@ -40,8 +40,8 @@
 
       <form id="loginForm">
         <div class="field">
-          <label for="user">Usuário</label>
-          <input class="input" id="user" name="user" placeholder="nonicon" autocomplete="username" required>
+          <label for="user">Usuário ou e-mail</label>
+          <input class="input" id="user" name="user" placeholder="nonicon ou seu@email.com" autocomplete="username" required>
         </div>
         <div class="field">
           <label for="pass">Senha</label>
@@ -49,6 +49,11 @@
         </div>
         <button class="btn primary" style="width:100%" type="submit" id="loginBtn">Entrar</button>
       </form>
+
+      <p class="hint login-hint">
+        Online, use um <b>e-mail real</b> (Gmail, Outlook…). O Supabase recusa
+        domínios que não existem, como <code>downtoload.app</code>.
+      </p>
     </div>
   </section>
 
@@ -117,6 +122,17 @@
               Mostrar no topo
             </label>
           </div>
+          <div class="field">
+            <label for="ownerType">Dono do projeto</label>
+            <select class="input" id="ownerType" name="ownerType">
+              <option value="discobak" selected>Discobak</option>
+              <option value="custom">Outro dono…</option>
+            </select>
+          </div>
+          <div class="field" id="ownerCustomField" hidden>
+            <label for="pOwner">Nome do dono</label>
+            <input class="input" id="pOwner" name="owner" maxlength="60" placeholder="Ex: Studio X, fulano…">
+          </div>
         </div>
 
         <fieldset>
@@ -137,7 +153,11 @@
           <legend>VARIANTES DE DOWNLOAD</legend>
           <div id="variantList"></div>
           <button type="button" class="btn ghost" id="addVariant" style="margin-top:8px">+ Adicionar variante</button>
-          <p class="hint">Envie APK, EXE, MSI, ZIP, DMG, AppImage… direto do PC — a plataforma é detectada pelo tipo do arquivo. Limite: 50 MB por arquivo.</p>
+          <p class="hint">
+            Envie APK, EXE, MSI, ZIP, DMG, AppImage… direto do PC (até <b>50 MB</b> — limite do Supabase grátis).
+            A plataforma é detectada pelo tipo do arquivo. Para arquivos maiores,
+            suba no <b>GitHub Releases</b> (até 2 GB) e cole o link no campo.
+          </p>
         </fieldset>
 
         <div class="form-foot">

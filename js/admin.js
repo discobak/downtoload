@@ -23,6 +23,16 @@
   const iconPicker = $("#iconPicker");
   const toasts = $("#toasts");
   const fields = projectForm.elements;
+  const ownerType = $("#ownerType");
+  const ownerCustomField = $("#ownerCustomField");
+  const ownerInput = $("#pOwner");
+
+  function syncOwnerField() {
+    ownerCustomField.hidden = ownerType.value !== "custom";
+    if (ownerCustomField.hidden) ownerInput.value = "";
+  }
+
+  ownerType.addEventListener("change", syncOwnerField);
 
   const UTILITY_ICONS = ["search", "plus", "edit", "trash", "close", "check", "download", "star", "upload"];
 
@@ -148,6 +158,17 @@
       const file = fileInput.files[0];
       if (!file) return;
 
+      const maxBytes = window.DL.MAX_UPLOAD_BYTES || 50 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        fileInput.value = "";
+        toast(
+          `"${file.name}" tem ${formatBytes(file.size)} e passa do limite de 50 MB do Supabase. ` +
+            "Suba o arquivo no GitHub Releases (ou Drive) e cole o link no campo ao lado.",
+          "err"
+        );
+        return;
+      }
+
       row._file = file;
       urlInput.value = file.name;
       sizeInput.value = formatBytes(file.size);
@@ -217,6 +238,9 @@
     projectForm.reset();
     variantList.innerHTML = "";
     iconUrl.value = "";
+    ownerType.value = "discobak";
+    ownerInput.value = "";
+    syncOwnerField();
     setIcon("app");
 
     if (project) {
@@ -227,6 +251,16 @@
       fields["notes"].value = project.notes || "";
       fields["category"].value = project.category || "Outros";
       fields["featured"].checked = !!project.featured;
+
+      const dono = String(project.owner || "").trim();
+      if (dono && dono.toLowerCase() !== "discobak") {
+        ownerType.value = "custom";
+        ownerCustomField.hidden = false;
+        ownerInput.value = dono;
+      } else {
+        ownerType.value = "discobak";
+        syncOwnerField();
+      }
 
       if (isImg(project.icon)) {
         iconUrl.value = String(project.icon).startsWith("data:") ? "" : project.icon;
@@ -277,7 +311,7 @@
               <span class="chip-version">v${esc(project.version || "1.0")}</span>
               ${project.featured ? '<span class="chip-free">DESTAQUE</span>' : ""}
             </b>
-            <small>${esc(project.category || "Outros")} · ${count} ${
+            <small>${esc(project.category || "Outros")} · por ${esc(project.owner || "Discobak")} · ${count} ${
           count === 1 ? "variante" : "variantes"
         }${plats ? " · " + esc(plats) : ""}</small>
           </div>
@@ -441,6 +475,14 @@
         throw new Error("Preencha o nome e a bio do projeto.");
       }
 
+      let owner = "Discobak";
+      if (ownerType.value === "custom") {
+        owner = ownerInput.value.trim();
+        if (!owner) {
+          throw new Error("Informe o nome do dono do projeto ou volte para “Discobak”.");
+        }
+      }
+
       let icon = iconValue;
       if (pendingFile) {
         saveBtn.textContent = "Enviando ícone…";
@@ -455,6 +497,7 @@
         description: fields["description"].value.trim(),
         notes: fields["notes"].value.trim(),
         category: fields["category"].value,
+        owner,
         featured: fields["featured"].checked,
         icon
       };

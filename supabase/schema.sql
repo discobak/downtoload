@@ -16,6 +16,7 @@ create table if not exists public.projects (
   icon        text not null default 'app' check (char_length(icon) <= 2000),
   version     text not null default '1.0' check (char_length(version) <= 20),
   category    text not null default 'Outros' check (char_length(category) <= 40),
+  owner       text not null default 'Discobak' check (char_length(owner) <= 60),
   featured    boolean not null default false,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -23,6 +24,7 @@ create table if not exists public.projects (
 
 -- mantém bancos antigos atualizados
 alter table public.projects add column if not exists notes text not null default '';
+alter table public.projects add column if not exists owner text not null default 'Discobak';
 
 create table if not exists public.variants (
   id         uuid primary key default gen_random_uuid(),
