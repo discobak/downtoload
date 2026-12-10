@@ -1982,7 +1982,6 @@ legend {
    Substitui a grade de tiles da seção Índice acima.
    ============================================================ */
 .topbar {
-  border-top: 3px solid var(--accent);
   border-bottom: 1px solid #2b2926;
 }
 
