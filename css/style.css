@@ -2831,7 +2831,7 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 .corner-under {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 85% 85%, #1c5c33, #0c2616 72%);
+  background: #155e2f;
   clip-path: polygon(100% 34%, 34% 100%, 100% 100%);
   display: flex;
   align-items: flex-end;
@@ -2872,7 +2872,7 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   text-align: center;
   padding: 48px 30px 34px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 28%, #14301e, var(--panel) 68%);
+  background: #171615;
 }
 
 .games-modal .modal-close {
@@ -2883,12 +2883,20 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 }
 
 .games-pad {
-  width: 190px;
-  height: auto;
-  margin: 6px auto 2px;
-  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  width: 132px;
+  height: 132px;
+  margin: 6px auto 18px;
+  background: #2fe673;
+  border-radius: 28px;
+  display: grid;
+  place-items: center;
   position: relative;
   z-index: 2;
+}
+
+.games-pad svg {
+  width: 94px;
+  height: 94px;
 }
 
 .overlay.open .games-pad {
@@ -2900,20 +2908,20 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   0% {
     transform: translate(65vw, -40vh) rotate(28deg) scale(0.6);
     opacity: 0;
-    filter: blur(2px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+    filter: blur(2px);
   }
   35% {
     opacity: 1;
     transform: translate(28vw, -14vh) rotate(18deg) scale(1.7, 0.55);
-    filter: blur(3px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+    filter: blur(3px);
   }
   55% {
     transform: translate(10vw, -5vh) rotate(10deg) scale(1.45, 0.7);
-    filter: blur(2px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+    filter: blur(2px);
   }
   75% {
     transform: translate(2vw, 1vh) rotate(3deg) scale(0.92, 1.08);
-    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+    filter: none;
   }
   88% {
     transform: translate(0, 0) rotate(-2deg) scale(1.06, 0.94);
@@ -2921,29 +2929,26 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   100% {
     transform: none;
     opacity: 1;
-    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+    filter: none;
   }
 }
 
-.games-logo {
-  font-size: 64px;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  color: #2fe673;
-  text-shadow: 0 0 26px rgba(47, 230, 115, 0.35);
+.games-logo-svg {
+  width: 210px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
   position: relative;
   z-index: 2;
 }
 
-.overlay.open .games-logo {
+.overlay.open .games-logo-svg {
   animation: logoPop 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) both;
 }
 
 @keyframes logoPop {
-  from { transform: skewX(-6deg) scale(0.6); opacity: 0; }
-  to { transform: skewX(-6deg) scale(1); opacity: 1; }
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 .games-soon {
