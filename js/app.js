@@ -223,7 +223,7 @@
           <div class="sub">
             <span class="chip-version">v${esc(project.version || "1.0")}</span>
             <span class="chip-free">GRÁTIS</span>
-            <span style="font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)">${esc(
+            <span style="font-family:var(--font);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)">${esc(
               project.category || "Outros"
             )}</span>
           </div>
