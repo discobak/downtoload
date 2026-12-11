@@ -2873,3 +2873,23 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 .version-block .variant-list {
   margin-bottom: 10px;
 }
+
+.version-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.version-picker-row label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+  flex: none;
+}
+
+.version-picker {
+  width: 200px;
+  max-width: 100%;
+  font-weight: 700;
+}

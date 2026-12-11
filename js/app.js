@@ -15,6 +15,8 @@
   const resultInfo = document.getElementById("resultInfo");
   const overlay = document.getElementById("overlay");
   const modal = document.getElementById("modal");
+  let currentModalProject = null;
+  let currentGroups = [];
   const welcomeOverlay = document.getElementById("welcomeOverlay");
   const toasts = document.getElementById("toasts");
 
@@ -214,6 +216,17 @@
       .join("");
   }
 
+  function variantRowHtml(project, v) {
+    return `<div class="variant">
+                <span class="plat-icon">${I.platform(v.platform)}</span>
+                <div class="v-info">
+                  <b>${esc(v.label || v.platform || "Download")}</b>
+                  <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
+                </div>
+                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
+              </div>`;
+  }
+
   function openProject(id) {
     const project = projects.find((p) => p.id === id);
     if (!project) return;
@@ -231,14 +244,8 @@
       g.variants.push(v);
     });
 
-    const variantRow = (v) => `<div class="variant">
-                <span class="plat-icon">${I.platform(v.platform)}</span>
-                <div class="v-info">
-                  <b>${esc(v.label || v.platform || "Download")}</b>
-                  <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
-                </div>
-                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
-              </div>`;
+    currentModalProject = project;
+    currentGroups = versionGroups;
 
     modal.innerHTML = `
       <div class="modal-head">
@@ -265,15 +272,18 @@
       }
       ${
         versionGroups.length > 1
-          ? versionGroups
-              .map(
-                (g) => `<div class="modal-section-title">Versão ${esc(g.version)}</div>
-      <div class="variant-list">${g.variants.map(variantRow).join("")}</div>`
-              )
-              .join("")
+          ? `<div class="version-picker-row">
+          <label for="versionPicker">Versão</label>
+          <select id="versionPicker" class="input version-picker">${versionGroups
+            .map((g, i) => `<option value="${i}">Versão ${esc(g.version)}</option>`)
+            .join("")}</select>
+        </div>
+      <div class="variant-list" id="versionDownloads">${versionGroups[0].variants
+        .map((v) => variantRowHtml(project, v))
+        .join("")}</div>`
           : `<div class="modal-section-title">${isSite(project) ? "Visitar" : "Baixar para"}</div>
       <div class="variant-list">${
-        variants.map(variantRow).join("") ||
+        variants.map((v) => variantRowHtml(project, v)).join("") ||
         `<div class="variant">
             <div class="v-info"><b>Nenhum link cadastrado</b><small>Volte em breve</small></div>
           </div>`
@@ -395,6 +405,16 @@
 
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay || event.target.closest("[data-close]")) closeModal();
+  });
+
+  modal.addEventListener("change", (event) => {
+    if (event.target.id !== "versionPicker") return;
+    const idx = parseInt(event.target.value, 10) || 0;
+    const g = currentGroups[idx];
+    const box = document.getElementById("versionDownloads");
+    if (box && g && currentModalProject) {
+      box.innerHTML = g.variants.map((v) => variantRowHtml(currentModalProject, v)).join("");
+    }
   });
 
   if (welcomeOverlay) {
