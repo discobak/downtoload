@@ -2882,13 +2882,13 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   align-items: stretch;
   align-self: start;
   justify-self: end;
-  width: 168px;
+  width: max-content;
   margin-top: 10px;
 }
 
 .card-meta {
   margin-bottom: 8px;
-  justify-content: flex-end;
+  justify-self: end;
 }
 
 @media (max-width: 560px) {
