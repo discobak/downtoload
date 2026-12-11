@@ -119,6 +119,50 @@
   const dlIcon = () =>
     `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>`;
 
+  const shareIcon = () =>
+    `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>`;
+
+  function projectUrl(id) {
+    const u = new URL(location.href);
+    u.search = "";
+    u.hash = "";
+    u.searchParams.set("p", id);
+    return u.toString();
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (err) {}
+      ta.remove();
+      return ok;
+    }
+  }
+
+  async function shareAnything(title, text, url) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(url);
+    toast(ok ? "Link copiado!" : "Não deu pra copiar o link.", ok ? "ok" : "err");
+  }
+
   const star = () => `<span class="star-ico">${I.icons.star}</span> `;
 
   const platformsOf = (project) =>
@@ -258,9 +302,15 @@
           </div>`
         }
       </div>
+      <div class="share-row">
+        <button class="btn ghost" type="button" data-share-project="${esc(project.id)}">${shareIcon()} Compartilhar</button>
+      </div>
     `;
 
     paintSolidIcons(modal);
+    try {
+      history.replaceState(null, "", projectUrl(project.id));
+    } catch (e) {}
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
   }
@@ -268,6 +318,13 @@
   function closeModal() {
     overlay.classList.remove("open");
     document.body.style.overflow = "";
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has("p")) {
+        u.searchParams.delete("p");
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
   }
 
   const WELCOME_KEY = "downtoload.welcome.seen.v1";
@@ -280,6 +337,7 @@
 
   function maybeShowWelcome() {
     if (!welcomeOverlay) return;
+    if (new URLSearchParams(location.search).has("p")) return;
     try {
       if (localStorage.getItem(WELCOME_KEY)) return;
     } catch (e) {
@@ -326,6 +384,9 @@
     render();
     renderCategories();
     setTimeout(() => document.body.classList.remove("play-in"), 1600);
+
+    const wanted = new URLSearchParams(location.search).get("p");
+    if (wanted && projects.some((p) => String(p.id) === wanted)) openProject(wanted);
 
     if (window.DL.needsSetup) {
       const note = document.getElementById("setupNote");
@@ -374,6 +435,28 @@
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay || event.target.closest("[data-close]")) closeModal();
   });
+
+  modal.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-share-project]");
+    if (!btn) return;
+    const project = projects.find((p) => String(p.id) === btn.dataset.shareProject);
+    if (!project) return;
+    shareAnything(
+      project.name + " — Downtoload",
+      project.bio || "Baixar grátis no Downtoload:",
+      projectUrl(project.id)
+    );
+  });
+
+  const shareSiteBtn = document.getElementById("shareSiteBtn");
+  if (shareSiteBtn) {
+    shareSiteBtn.addEventListener("click", () => {
+      const u = new URL(location.href);
+      u.search = "";
+      u.hash = "";
+      shareAnything("Downtoload", "Apps, jogos e ferramentas grátis para baixar:", u.toString());
+    });
+  }
 
   if (welcomeOverlay) {
     welcomeOverlay.addEventListener("click", (event) => {

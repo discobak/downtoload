@@ -2816,3 +2816,10 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   flex-wrap: wrap;
   margin-top: 18px;
 }
+
+.share-row {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
