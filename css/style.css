@@ -2707,3 +2707,55 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
     padding: 16px;
   }
 }
+
+/* ---------- Celular: card sem sobreposição nem estouro ---------- */
+@media (max-width: 560px) {
+  .layout,
+  .content,
+  .sidecats {
+    min-width: 0;
+  }
+
+  #catbar {
+    max-width: 100%;
+  }
+
+  .card {
+    grid-template-columns: 52px minmax(0, 1fr);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .card-name,
+  .card-bio,
+  .card-plats,
+  .card-owner {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .card-bio {
+    overflow-wrap: anywhere;
+  }
+
+  .card-meta {
+    grid-column: 2;
+    grid-row: 5;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  .card-foot {
+    grid-column: 2;
+    grid-row: 6;
+    width: 100%;
+    min-width: 0;
+    margin-top: 10px;
+  }
+
+  .btn-dl {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
