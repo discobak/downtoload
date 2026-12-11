@@ -16,8 +16,6 @@
   const overlay = document.getElementById("overlay");
   const modal = document.getElementById("modal");
   const welcomeOverlay = document.getElementById("welcomeOverlay");
-  const cornerTease = document.getElementById("cornerTease");
-  const gamesOverlay = document.getElementById("gamesOverlay");
   const toasts = document.getElementById("toasts");
 
   const esc = (value) =>
@@ -303,7 +301,6 @@
 
   function maybeShowWelcome() {
     if (!welcomeOverlay) return;
-    if (new URLSearchParams(location.search).has("games")) return;
     try {
       if (localStorage.getItem(WELCOME_KEY)) return;
     } catch (e) {
@@ -322,17 +319,6 @@
     markWelcomeSeen();
   }
 
-  function openGames() {
-    if (!gamesOverlay) return;
-    gamesOverlay.classList.add("open");
-    document.body.style.overflow = "hidden";
-  }
-
-  function closeGames() {
-    if (!gamesOverlay || !gamesOverlay.classList.contains("open")) return;
-    gamesOverlay.classList.remove("open");
-    document.body.style.overflow = "";
-  }
 
   function toast(message, type = "") {
     const el = document.createElement("div");
@@ -370,7 +356,6 @@
       toast("Modo demo: os projetos ficam salvos neste navegador.");
     }
 
-    if (new URLSearchParams(location.search).has("games")) openGames();
     maybeShowWelcome();
   }
 
@@ -424,29 +409,10 @@
     });
   }
 
-  if (cornerTease) {
-    cornerTease.addEventListener("click", openGames);
-    cornerTease.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openGames();
-      }
-    });
-  }
-
-  if (gamesOverlay) {
-    gamesOverlay.addEventListener("click", (event) => {
-      if (event.target === gamesOverlay || event.target.closest("[data-games-close]")) {
-        closeGames();
-      }
-    });
-  }
-
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeModal();
       closeWelcome();
-      closeGames();
     }
   });
 
