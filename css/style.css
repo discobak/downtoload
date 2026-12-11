@@ -2816,3 +2816,149 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   flex-wrap: wrap;
   margin-top: 18px;
 }
+
+/* ---------- Cantinho dobrado: loja de jogos (easter egg) ---------- */
+.corner-tease {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 112px;
+  height: 112px;
+  z-index: 60;
+  cursor: pointer;
+}
+
+.corner-under {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 85%, #1c5c33, #0c2616 72%);
+  clip-path: polygon(100% 34%, 34% 100%, 100% 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 14px 14px 0;
+}
+
+.corner-under svg {
+  width: 42px;
+  height: 42px;
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+
+.corner-tease:hover .corner-under svg,
+.corner-tease:focus-visible .corner-under svg {
+  opacity: 1;
+}
+
+.corner-fold {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #2e2b28, #211f1d 60%, #171615);
+  clip-path: polygon(100% 34%, 34% 100%, 34% 34%);
+  transform-origin: 67% 67%;
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.4, 1);
+  filter: drop-shadow(-3px 3px 4px rgba(0, 0, 0, 0.55));
+}
+
+.corner-tease:hover .corner-fold,
+.corner-tease:focus-visible .corner-fold {
+  transform: scale(0.18) rotate(-6deg);
+}
+
+.games-modal {
+  position: relative;
+  max-width: 520px;
+  text-align: center;
+  padding: 48px 30px 34px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 28%, #14301e, var(--panel) 68%);
+}
+
+.games-modal .modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+}
+
+.games-pad {
+  width: 190px;
+  height: auto;
+  margin: 6px auto 2px;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  position: relative;
+  z-index: 2;
+}
+
+.overlay.open .games-pad {
+  animation: padFly 0.8s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+
+/* Smear frame: estica e embaça no meio do voo, depois encaixa no lugar */
+@keyframes padFly {
+  0% {
+    transform: translate(65vw, -40vh) rotate(28deg) scale(0.6);
+    opacity: 0;
+    filter: blur(2px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  }
+  35% {
+    opacity: 1;
+    transform: translate(28vw, -14vh) rotate(18deg) scale(1.7, 0.55);
+    filter: blur(3px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  }
+  55% {
+    transform: translate(10vw, -5vh) rotate(10deg) scale(1.45, 0.7);
+    filter: blur(2px) drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  }
+  75% {
+    transform: translate(2vw, 1vh) rotate(3deg) scale(0.92, 1.08);
+    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  }
+  88% {
+    transform: translate(0, 0) rotate(-2deg) scale(1.06, 0.94);
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+    filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.55));
+  }
+}
+
+.games-logo {
+  font-size: 64px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: #2fe673;
+  text-shadow: 0 0 26px rgba(47, 230, 115, 0.35);
+  position: relative;
+  z-index: 2;
+}
+
+.overlay.open .games-logo {
+  animation: logoPop 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) both;
+}
+
+@keyframes logoPop {
+  from { transform: skewX(-6deg) scale(0.6); opacity: 0; }
+  to { transform: skewX(-6deg) scale(1); opacity: 1; }
+}
+
+.games-soon {
+  font-size: 25px;
+  font-weight: 800;
+  margin: 16px 0 2px;
+  position: relative;
+  z-index: 2;
+}
+
+.games-sub {
+  color: #9fe8bb;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  margin: 0 0 20px;
+  position: relative;
+  z-index: 2;
+}
