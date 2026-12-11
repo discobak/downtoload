@@ -2760,18 +2760,36 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   }
 }
 
+/* Botões fora da fonte mono (vale pro site inteiro) */
+.btn,
+.btn.primary {
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
 /* ---------- Popup de boas-vindas (primeira visita) ---------- */
 .welcome-modal {
+  position: relative;
   max-width: 480px;
   text-align: center;
   padding: 34px 30px 28px;
 }
 
+.welcome-modal .modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
 .welcome-icon {
+  display: block;
+  margin: 0 auto 14px auto;
   width: 56px;
   height: 56px;
   border-radius: 10px;
-  margin-bottom: 14px;
 }
 
 .welcome-modal h2 {
