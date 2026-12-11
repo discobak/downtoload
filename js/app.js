@@ -171,7 +171,7 @@
           groups.length > 1
             ? `<div class="card-versions">${groups
                 .map(
-                  (g) => `<button class="btn-dl card-version-btn" data-download="${esc(g.variants[0].url)}" title="Baixar versão ${esc(g.version)}">${isSite(project) ? extIcon() : dlIcon()} Versão ${esc(g.version)}</button>`
+                  (g) => `<button class="btn-dl card-version-btn" data-download="${esc(g.variants[0].url)}" title="Baixar versão ${esc(g.version)}">Versão ${esc(g.version)}</button>`
                 )
                 .join("")}</div>`
             : ""

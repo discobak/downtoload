@@ -2915,6 +2915,17 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   min-width: 150px;
   justify-content: center;
   white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  padding: 8px 12px;
+  font-size: 12.5px;
+}
+
+.card-version-btn:hover {
+  background: rgba(245, 197, 24, 0.08);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 @media (hover: none) {
