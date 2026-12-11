@@ -119,6 +119,11 @@
   const dlIcon = () =>
     `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>`;
 
+  const extIcon = () =>
+    `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>`;
+
+  const isSite = (project) => String(project.category || "") === "Sites";
+
   const star = () => `<span class="star-ico">${I.icons.star}</span> `;
 
   const platformsOf = (project) =>
@@ -149,7 +154,7 @@
       <div class="card-foot">
         ${
           first
-            ? `<button class="btn-dl" data-download="${esc(first.url)}">${dlIcon()} Baixar</button>`
+            ? `<button class="btn-dl" data-download="${esc(first.url)}">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</button>`
             : `<button class="btn-dl soon">Em breve</button>`
         }
       </div>
@@ -238,7 +243,7 @@
              <div class="modal-notes">${esc(project.notes)}</div>`
           : ""
       }
-      <div class="modal-section-title">Baixar para</div>
+      <div class="modal-section-title">${isSite(project) ? "Visitar" : "Baixar para"}</div>
       <div class="variant-list">
         ${
           variants
@@ -249,7 +254,7 @@
                   <b>${esc(v.label || v.platform || "Download")}</b>
                   <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
                 </div>
-                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${dlIcon()} Baixar</a>
+                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
               </div>`
             )
             .join("") ||

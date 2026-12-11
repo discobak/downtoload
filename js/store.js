@@ -43,7 +43,7 @@
     return error;
   }
 
-  const CATEGORIES = ["Apps", "Jogos", "Ferramentas", "Design", "Mídia", "Outros"];
+  const CATEGORIES = ["Apps", "Jogos", "Ferramentas", "Design", "Mídia", "Sites", "Outros"];
 
   const PLATFORMS = [
     { name: "Android" },
