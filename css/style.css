@@ -2881,18 +2881,25 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   flex-direction: column;
   align-items: stretch;
   align-self: start;
-  justify-self: end;
-  width: max-content;
+  width: 170px;
   margin-top: 10px;
 }
 
 .card-meta {
   margin-bottom: 8px;
+  width: 170px;
   justify-self: end;
 }
 
+@media (min-width: 561px) {
+  .card-meta {
+    justify-content: space-between;
+  }
+}
+
 @media (max-width: 560px) {
-  .card-foot {
+  .card-foot,
+  .card-meta {
     width: 100%;
   }
 }
