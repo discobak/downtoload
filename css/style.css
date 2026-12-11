@@ -9,6 +9,12 @@
   font-style: italic;
   font-display: swap;
 }
+@font-face {
+  font-family: "GTLBlock";
+  src: url("../assets/fonts/GTL.ttf") format("truetype");
+  font-weight: 900;
+  font-display: swap;
+}
 :root {
   --bg: #141312;
   --bg-2: #1b1a18;
@@ -2941,10 +2947,18 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   }
 }
 
-.games-logo-svg {
-  width: 196px;
-  height: auto;
-  display: block;
+.games-logo {
+  font-family: "GTLBlock", var(--font);
+  font-size: 76px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  transform: skewX(-6deg);
+}
+
+.games-logo .l {
+  color: #1DB954;
 }
 
 @media (max-width: 560px) {
@@ -2961,8 +2975,8 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
     width: 50px;
   }
 
-  .games-logo-svg {
-    width: 150px;
+  .games-logo {
+    font-size: 56px;
   }
 }
 
