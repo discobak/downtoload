@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 252 64" fill="none" role="img" aria-label="Downtoload">
+  <!-- DTL desenhado em blocos (marca própria, sem depender de fonte) -->
+  <g transform="skewX(-6)">
+    <!-- D -->
+    <path d="M6 6h34c14 0 24 10 24 26S54 58 40 58H6V6Zm11 11v30h21c7 0 12-6 12-15S45 17 38 17H17Z" fill="#F2F0EA"/>
+    <!-- T -->
+    <path d="M78 6h58v11H115v41H101V17H78V6Z" fill="#F2F0EA"/>
+    <!-- L com a seta de download no pé -->
+    <path d="M148 6h14v41h34v11h-48V6Z" fill="#F5C518"/>
+  </g>
+</svg>

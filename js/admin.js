@@ -1,0 +1,523 @@
+// ============================================================
+//  Downtoload — painel do dono
+// ============================================================
+(function () {
+  const { CATEGORIES, PLATFORMS } = window.DL;
+  const I = window.DLI;
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+  const loginView = $("#loginView");
+  const dashView = $("#dashView");
+  const loginForm = $("#loginForm");
+  const loginError = $("#loginError");
+  const loginBtn = $("#loginBtn");
+  const adminList = $("#adminList");
+  const editorOverlay = $("#editorOverlay");
+  const projectForm = $("#projectForm");
+  const variantList = $("#variantList");
+  const iconPreview = $("#iconPreview");
+  const iconUrl = $("#iconUrl");
+  const iconFile = $("#iconFile");
+  const iconPicker = $("#iconPicker");
+  const toasts = $("#toasts");
+  const fields = projectForm.elements;
+  const ownerType = $("#ownerType");
+  const ownerCustomField = $("#ownerCustomField");
+  const ownerInput = $("#pOwner");
+
+  function syncOwnerField() {
+    ownerCustomField.hidden = ownerType.value !== "custom";
+    if (ownerCustomField.hidden) ownerInput.value = "";
+  }
+
+  ownerType.addEventListener("change", syncOwnerField);
+
+  const UTILITY_ICONS = ["search", "plus", "edit", "trash", "close", "check", "download", "star", "upload"];
+
+  let projects = [];
+  let editingId = null;
+  let pendingFile = null;
+  let iconValue = "app";
+
+  const esc = (value) =>
+    String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
+
+  const hue = (text) => {
+    let h = 0;
+    const s = String(text || "x");
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return h;
+  };
+
+  const isImg = (icon) => /^(https?:\/\/|data:image\/)/i.test(String(icon || ""));
+
+  function toast(message, type = "") {
+    const el = document.createElement("div");
+    el.className = "toast " + type;
+    el.textContent = message;
+    toasts.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "0.2s";
+      setTimeout(() => el.remove(), 220);
+    }, 3400);
+  }
+
+  function platformOptions(selected) {
+    return PLATFORMS.map(
+      (p) =>
+        `<option value="${esc(p.name)}" ${p.name === selected ? "selected" : ""}>${esc(p.name)}</option>`
+    ).join("");
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes) return "";
+    const units = ["B", "KB", "MB", "GB"];
+    let value = bytes;
+    let i = 0;
+    while (value >= 1024 && i < units.length - 1) {
+      value /= 1024;
+      i++;
+    }
+    return `${value.toFixed(value >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+  }
+
+  const PLATFORM_BY_EXT = {
+    apk: "Android",
+    apks: "Android",
+    xapk: "Android",
+    aab: "Android",
+    exe: "Windows",
+    msi: "Windows",
+    dmg: "macOS",
+    pkg: "macOS",
+    appimage: "Linux",
+    deb: "Linux",
+    rpm: "Linux",
+    ipa: "iOS"
+  };
+
+  const LABEL_BY_EXT = {
+    apk: "APK",
+    apks: "APK",
+    xapk: "APK",
+    aab: "Pacote AAB",
+    exe: "Instalador",
+    msi: "Instalador",
+    dmg: "Instalador",
+    pkg: "Instalador",
+    appimage: "AppImage",
+    deb: "Pacote DEB",
+    rpm: "Pacote RPM",
+    ipa: "IPA",
+    zip: "Pacote ZIP",
+    "7z": "Pacote 7z",
+    rar: "Pacote RAR",
+    tar: "Pacote TAR",
+    gz: "Pacote GZ"
+  };
+
+  function extOf(name) {
+    const match = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+    return match ? match[1] : "";
+  }
+
+  function addVariant(variant = {}) {
+    const row = document.createElement("div");
+    row.className = "variant-row";
+    row.innerHTML = `
+      <select class="input v-platform">${platformOptions(variant.platform || "Android")}</select>
+      <input class="input v-label" placeholder="Rótulo (APK, instalador…)" value="${esc(variant.label || "")}">
+      <div class="v-source">
+        <input class="input v-url" placeholder="Link ou envie o arquivo…" value="${esc(variant.url || "")}">
+        <label class="v-file" title="Enviar arquivo do PC (APK, ZIP, EXE, DMG…)">
+          ${I.icons.upload}
+          <input type="file" accept=".apk,.apks,.xapk,.aab,.exe,.msi,.zip,.7z,.rar,.dmg,.pkg,.appimage,.deb,.rpm,.ipa,.tar,.gz" hidden>
+        </label>
+      </div>
+      <input class="input v-size" placeholder="Tamanho" value="${esc(variant.size || "")}">
+      <button type="button" class="v-del" title="Remover">${I.icons.close}</button>
+    `;
+
+    const urlInput = row.querySelector(".v-url");
+    const sizeInput = row.querySelector(".v-size");
+    const labelInput = row.querySelector(".v-label");
+    const platformSelect = row.querySelector(".v-platform");
+    const fileLabel = row.querySelector(".v-file");
+    const fileInput = row.querySelector("input[type=file]");
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const maxBytes = window.DL.MAX_UPLOAD_BYTES || 50 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        fileInput.value = "";
+        toast(
+          `"${file.name}" tem ${formatBytes(file.size)} e passa do limite de 50 MB do Supabase. ` +
+            "Suba o arquivo no GitHub Releases (ou Drive) e cole o link no campo ao lado.",
+          "err"
+        );
+        return;
+      }
+
+      row._file = file;
+      urlInput.value = file.name;
+      sizeInput.value = formatBytes(file.size);
+      fileLabel.classList.add("has-file");
+
+      const ext = extOf(file.name);
+      if (PLATFORM_BY_EXT[ext]) platformSelect.value = PLATFORM_BY_EXT[ext];
+      if (!labelInput.value.trim() && LABEL_BY_EXT[ext]) {
+        labelInput.value = LABEL_BY_EXT[ext];
+      }
+
+      toast(`Arquivo selecionado: ${file.name}`);
+    });
+
+    urlInput.addEventListener("input", () => {
+      if (row._file) {
+        row._file = null;
+        fileLabel.classList.remove("has-file");
+      }
+    });
+
+    row.querySelector(".v-del").addEventListener("click", () => row.remove());
+    variantList.appendChild(row);
+  }
+
+  function previewHtml(value) {
+    if (isImg(value)) return `<img src="${esc(value)}" alt="">`;
+    const svg = I.icon(value);
+    if (svg) return svg;
+    return `<span class="icon-fallback">${esc(value || "?")}</span>`;
+  }
+
+  function highlightIcon() {
+    $$(".icon-pick", iconPicker).forEach((button) => {
+      button.classList.toggle("active", button.dataset.icon === iconValue);
+    });
+  }
+
+  function setIcon(value) {
+    iconValue = value || "app";
+    iconPreview.innerHTML = previewHtml(iconValue);
+    highlightIcon();
+  }
+
+  function renderIconPicker() {
+    iconPicker.innerHTML = Object.keys(I.icons)
+      .filter((key) => !UTILITY_ICONS.includes(key))
+      .map(
+        (key) =>
+          `<button type="button" class="icon-pick" data-icon="${key}" title="${key}" aria-label="Ícone ${key}">${I.icons[key]}</button>`
+      )
+      .join("");
+
+    iconPicker.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-icon]");
+      if (!button) return;
+      iconUrl.value = "";
+      setIcon(button.dataset.icon);
+    });
+  }
+
+  function openEditor(project) {
+    editingId = project ? project.id : null;
+    pendingFile = null;
+    $("#editorTitle").textContent = project ? "Editar projeto" : "Novo projeto";
+
+    projectForm.reset();
+    variantList.innerHTML = "";
+    iconUrl.value = "";
+    ownerType.value = "discobak";
+    ownerInput.value = "";
+    syncOwnerField();
+    setIcon("app");
+
+    if (project) {
+      fields["name"].value = project.name || "";
+      fields["version"].value = project.version || "";
+      fields["bio"].value = project.bio || "";
+      fields["description"].value = project.description || "";
+      fields["notes"].value = project.notes || "";
+      fields["category"].value = project.category || "Outros";
+      fields["featured"].checked = !!project.featured;
+
+      const dono = String(project.owner || "").trim();
+      if (dono && dono.toLowerCase() !== "discobak") {
+        ownerType.value = "custom";
+        ownerCustomField.hidden = false;
+        ownerInput.value = dono;
+      } else {
+        ownerType.value = "discobak";
+        syncOwnerField();
+      }
+
+      if (isImg(project.icon)) {
+        iconUrl.value = String(project.icon).startsWith("data:") ? "" : project.icon;
+      }
+      setIcon(project.icon || "app");
+
+      (project.variants || []).forEach(addVariant);
+      if (!(project.variants || []).length) addVariant();
+    } else {
+      fields["category"].value = "Apps";
+      addVariant();
+    }
+
+    editorOverlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    setTimeout(() => fields["name"].focus(), 60);
+  }
+
+  function closeEditor() {
+    editorOverlay.classList.remove("open");
+    document.body.style.overflow = "";
+    pendingFile = null;
+  }
+
+  function renderList() {
+    const totalVariants = projects.reduce((n, p) => n + (p.variants || []).length, 0);
+    $("#dashProjects").textContent = projects.length;
+    $("#dashVariants").textContent = totalVariants;
+    $("#dashFeatured").textContent = projects.filter((p) => p.featured).length;
+
+    if (!projects.length) {
+      adminList.innerHTML = `<div class="empty">
+        <div class="big">${I.icons.package}</div>
+        <b>Nenhum projeto ainda</b>
+        <p>Clique em “+ Novo projeto” para começar.</p>
+      </div>`;
+      return;
+    }
+
+    adminList.innerHTML = projects
+      .map((project) => {
+        const count = (project.variants || []).length;
+        const plats = [...new Set((project.variants || []).map((v) => v.platform))].join(", ");
+        return `<div class="admin-row" data-id="${esc(project.id)}">
+          <div class="icon-tile small" style="--h:${hue(project.name)}">${previewHtml(project.icon)}</div>
+          <div class="ar-info">
+            <b>${esc(project.name)}
+              <span class="chip-version">v${esc(project.version || "1.0")}</span>
+              ${project.featured ? '<span class="chip-free">DESTAQUE</span>' : ""}
+            </b>
+            <small>${esc(project.category || "Outros")} · por ${esc(project.owner || "Discobak")} · ${count} ${
+          count === 1 ? "variante" : "variantes"
+        }${plats ? " · " + esc(plats) : ""}</small>
+          </div>
+          <div class="ar-actions">
+            <button class="mini-btn" data-edit title="Editar" aria-label="Editar">${I.icons.edit}</button>
+            <button class="mini-btn del" data-del title="Excluir" aria-label="Excluir">${I.icons.trash}</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function refresh() {
+    try {
+      projects = await window.DL.listProjects();
+    } catch (error) {
+      console.error(error);
+      toast("Erro ao carregar os projetos.", "err");
+      projects = [];
+    }
+    renderList();
+  }
+
+  async function showApp() {
+    const session = await window.DL.getSession();
+    if (session) {
+      loginView.hidden = true;
+      dashView.hidden = false;
+      await refresh();
+    } else {
+      loginView.hidden = false;
+      dashView.hidden = true;
+      $("#demoNote").hidden = !window.DL.demo;
+    }
+  }
+
+  async function removeProject(project) {
+    const ok = confirm(`Excluir "${project.name}"? Essa ação não pode ser desfeita.`);
+    if (!ok) return;
+    try {
+      await window.DL.deleteProject(project.id);
+      toast("Projeto excluído.", "ok");
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "Erro ao excluir.", "err");
+    }
+  }
+
+  /* ---------- eventos ---------- */
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    loginError.classList.remove("show");
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Entrando…";
+
+    try {
+      await window.DL.signIn(loginForm.user.value, loginForm.pass.value);
+      loginForm.reset();
+      await showApp();
+    } catch (error) {
+      console.error(error);
+      loginError.textContent = error.message || "Não foi possível entrar.";
+      loginError.classList.add("show");
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Entrar";
+    }
+  });
+
+  $("#logoutBtn").addEventListener("click", async () => {
+    await window.DL.signOut();
+    projects = [];
+    await showApp();
+  });
+
+  $("#newBtn").addEventListener("click", () => openEditor(null));
+
+  adminList.addEventListener("click", (event) => {
+    const row = event.target.closest(".admin-row");
+    if (!row) return;
+    const project = projects.find((p) => p.id === row.dataset.id);
+    if (!project) return;
+    if (event.target.closest("[data-edit]")) openEditor(project);
+    if (event.target.closest("[data-del]")) removeProject(project);
+  });
+
+  $("#addVariant").addEventListener("click", () => addVariant());
+
+  iconUrl.addEventListener("input", () => {
+    const value = iconUrl.value.trim();
+    if (value) setIcon(value);
+  });
+
+  iconFile.addEventListener("change", () => {
+    const file = iconFile.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast("Imagem muito grande (máximo 2 MB).", "err");
+      iconFile.value = "";
+      return;
+    }
+    pendingFile = file;
+    const reader = new FileReader();
+    reader.onload = () => {
+      iconValue = reader.result;
+      iconPreview.innerHTML = previewHtml(iconValue);
+      highlightIcon();
+    };
+    reader.readAsDataURL(file);
+  });
+
+  editorOverlay.addEventListener("click", (event) => {
+    if (event.target === editorOverlay || event.target.closest("[data-close]")) {
+      closeEditor();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && editorOverlay.classList.contains("open")) closeEditor();
+  });
+
+  projectForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveBtn = $("#saveBtn");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Salvando…";
+
+    try {
+      if (window.DL.needsSetup) {
+        throw new Error(
+          "O banco ainda não foi criado. Rode o supabase/schema.sql no SQL Editor do Supabase e tente de novo."
+        );
+      }
+
+      const rows = $$(".variant-row", variantList);
+      const variants = [];
+
+      for (const row of rows) {
+        const urlValue = row.querySelector(".v-url").value.trim();
+        const file = row._file;
+        if (!urlValue && !file) continue;
+
+        if (file) saveBtn.textContent = `Enviando ${file.name}…`;
+
+        variants.push({
+          platform: row.querySelector(".v-platform").value,
+          label: row.querySelector(".v-label").value.trim(),
+          url: file ? await window.DL.uploadFile(file) : urlValue,
+          size:
+            row.querySelector(".v-size").value.trim() || (file ? formatBytes(file.size) : "")
+        });
+      }
+
+      if (!variants.length) {
+        throw new Error("Adicione pelo menos uma variante com arquivo ou link de download.");
+      }
+
+      if (!fields["name"].value.trim() || !fields["bio"].value.trim()) {
+        throw new Error("Preencha o nome e a bio do projeto.");
+      }
+
+      let owner = "Discobak";
+      if (ownerType.value === "custom") {
+        owner = ownerInput.value.trim();
+        if (!owner) {
+          throw new Error("Informe o nome do dono do projeto ou volte para “Discobak”.");
+        }
+      }
+
+      let icon = iconValue;
+      if (pendingFile) {
+        saveBtn.textContent = "Enviando ícone…";
+        icon = await window.DL.uploadIcon(pendingFile);
+      }
+      if (!icon) icon = "app";
+
+      const project = {
+        name: fields["name"].value.trim(),
+        version: fields["version"].value.trim() || "1.0",
+        bio: fields["bio"].value.trim(),
+        description: fields["description"].value.trim(),
+        notes: fields["notes"].value.trim(),
+        category: fields["category"].value,
+        owner,
+        featured: fields["featured"].checked,
+        icon
+      };
+
+      await window.DL.saveProject(project, variants, editingId);
+      toast(editingId ? "Projeto atualizado!" : "Projeto publicado!", "ok");
+      closeEditor();
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "Erro ao salvar o projeto.", "err");
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Salvar projeto";
+    }
+  });
+
+  /* ---------- init ---------- */
+
+  $("#categorySelect").innerHTML = CATEGORIES.map((c) => `<option>${c}</option>`).join("");
+  renderIconPicker();
+  showApp();
+})();

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel — Downtoload</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-body">
+
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="index.html" aria-label="Downtoload — início">
+        <img class="brand-icon" src="assets/logo.svg" alt="">
+        <img class="brand-logo" src="assets/dtl-logo.svg" alt="Downtoload">
+      </a>
+      <div class="top-actions">
+        <a class="btn ghost" href="index.html">← Voltar ao site</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- login -->
+  <section class="login-wrap" id="loginView">
+    <div class="login-card">
+      <div class="brand">
+        <img class="brand-icon" src="assets/logo.svg" alt="">
+        <img class="brand-logo" src="assets/dtl-logo.svg" alt="Downtoload">
+      </div>
+      <h1>Painel do dono</h1>
+      <p>Entre para gerenciar o catálogo</p>
+
+      <div class="demo-note" id="demoNote" hidden>
+        <b>Modo demo.</b> Entre com <b>nonicon</b> / <b>565656</b>. As alterações ficam salvas só neste navegador.
+      </div>
+
+      <div class="login-error" id="loginError" role="alert"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="user">Usuário ou e-mail</label>
+          <input class="input" id="user" name="user" placeholder="nonicon ou seu@email.com" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="pass">Senha</label>
+          <input class="input" id="pass" name="pass" type="password" placeholder="••••••" autocomplete="current-password" required>
+        </div>
+        <button class="btn primary" style="width:100%" type="submit" id="loginBtn">Entrar</button>
+      </form>
+
+      <p class="hint login-hint">
+        Online, use um <b>e-mail real</b> (Gmail, Outlook…). O Supabase recusa
+        domínios que não existem, como <code>downtoload.app</code>.
+      </p>
+    </div>
+  </section>
+
+  <!-- painel -->
+  <section class="dash" id="dashView" hidden>
+    <div class="dash-head">
+      <div>
+        <h1>Painel</h1>
+        <p>Adicione, edite e remova projetos do catálogo</p>
+      </div>
+      <div class="dash-actions">
+        <button class="btn ghost" id="logoutBtn" type="button">Sair</button>
+        <button class="btn primary" id="newBtn" type="button">+ Novo projeto</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card"><b id="dashProjects">0</b><span>projetos publicados</span></div>
+      <div class="stat-card"><b id="dashVariants">0</b><span>links de download</span></div>
+      <div class="stat-card"><b id="dashFeatured">0</b><span>em destaque</span></div>
+    </div>
+
+    <div class="admin-list" id="adminList"></div>
+  </section>
+
+  <!-- editor -->
+  <div class="overlay" id="editorOverlay">
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Editor de projeto">
+      <div class="modal-head" style="margin-bottom:4px">
+        <div class="modal-title">
+          <h2 id="editorTitle">Novo projeto</h2>
+        </div>
+        <button class="modal-close" type="button" data-close aria-label="Fechar">✕</button>
+      </div>
+
+      <form id="projectForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pName">Nome *</label>
+            <input class="input" id="pName" name="name" maxlength="80" placeholder="Ex: Phoenix" required>
+          </div>
+          <div class="field">
+            <label for="pVersion">Versão</label>
+            <input class="input" id="pVersion" name="version" maxlength="20" placeholder="Ex: 4.6">
+          </div>
+          <div class="field span2">
+            <label for="pBio">Bio curta *</label>
+            <textarea class="input" id="pBio" name="bio" maxlength="200" placeholder="Uma frase que resume o projeto" required></textarea>
+          </div>
+          <div class="field span2">
+            <label for="pDesc">Descrição completa</label>
+            <textarea class="input" id="pDesc" name="description" placeholder="Detalhes, requisitos, o que vem incluso…" style="min-height:110px"></textarea>
+          </div>
+          <div class="field span2">
+            <label for="pNotes">Observações / como usar</label>
+            <textarea class="input" id="pNotes" name="notes" placeholder="Ex: extraia a pasta, abra install.exe e siga as instruções…" style="min-height:110px"></textarea>
+          </div>
+          <div class="field">
+            <label for="categorySelect">Categoria</label>
+            <select class="input" id="categorySelect" name="category"></select>
+          </div>
+          <div class="field">
+            <label>Destaque</label>
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13.5px;color:var(--ink-2);font-weight:600;cursor:pointer">
+              <input type="checkbox" name="featured" style="width:18px;height:18px;accent-color:var(--brand)">
+              Mostrar no topo
+            </label>
+          </div>
+          <div class="field">
+            <label for="ownerType">Dono do projeto</label>
+            <select class="input" id="ownerType" name="ownerType">
+              <option value="discobak" selected>Discobak</option>
+              <option value="custom">Outro dono…</option>
+            </select>
+          </div>
+          <div class="field" id="ownerCustomField" hidden>
+            <label for="pOwner">Nome do dono</label>
+            <input class="input" id="pOwner" name="owner" maxlength="60" placeholder="Ex: Studio X, fulano…">
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>ÍCONE</legend>
+          <div class="icon-editor">
+            <div class="icon-preview" id="iconPreview"></div>
+            <div class="icon-controls">
+              <input class="input" id="iconUrl" placeholder="URL da imagem (https://…)" aria-label="URL do ícone">
+              <label class="file-btn" for="iconFile">Enviar imagem (máx. 2 MB)
+                <input type="file" id="iconFile" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
+              </label>
+            </div>
+          </div>
+          <div class="icon-picker" id="iconPicker"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>VARIANTES DE DOWNLOAD</legend>
+          <div id="variantList"></div>
+          <button type="button" class="btn ghost" id="addVariant" style="margin-top:8px">+ Adicionar variante</button>
+          <p class="hint">
+            Envie APK, EXE, MSI, ZIP, DMG, AppImage… direto do PC (até <b>50 MB</b> — limite do Supabase grátis).
+            A plataforma é detectada pelo tipo do arquivo. Para arquivos maiores,
+            suba no <b>GitHub Releases</b> (até 2 GB) e cole o link no campo.
+          </p>
+        </fieldset>
+
+        <div class="form-foot">
+          <button type="button" class="btn ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn primary" id="saveBtn">Salvar projeto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
