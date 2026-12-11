@@ -11,8 +11,8 @@
 }
 @font-face {
   font-family: "GTLBlock";
-  src: url("../assets/fonts/GTL.ttf") format("truetype");
-  font-weight: 900;
+  src: url("../assets/fonts/GTL.ttf?v=4") format("truetype");
+  font-weight: 100 1000;
   font-display: swap;
 }
 :root {
@@ -2949,6 +2949,7 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 
 .games-logo {
   font-family: "GTLBlock", var(--font);
+  font-weight: 900;
   font-size: 94px;
   line-height: 1;
   letter-spacing: 0;
