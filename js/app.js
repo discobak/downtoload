@@ -15,6 +15,7 @@
   const resultInfo = document.getElementById("resultInfo");
   const overlay = document.getElementById("overlay");
   const modal = document.getElementById("modal");
+  const welcomeOverlay = document.getElementById("welcomeOverlay");
   const toasts = document.getElementById("toasts");
 
   const esc = (value) =>
@@ -269,6 +270,34 @@
     document.body.style.overflow = "";
   }
 
+  const WELCOME_KEY = "downtoload.welcome.seen.v1";
+
+  function markWelcomeSeen() {
+    try {
+      localStorage.setItem(WELCOME_KEY, "1");
+    } catch (e) {}
+  }
+
+  function maybeShowWelcome() {
+    if (!welcomeOverlay) return;
+    try {
+      if (localStorage.getItem(WELCOME_KEY)) return;
+    } catch (e) {
+      return;
+    }
+    setTimeout(() => {
+      welcomeOverlay.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }, 700);
+  }
+
+  function closeWelcome() {
+    if (!welcomeOverlay || !welcomeOverlay.classList.contains("open")) return;
+    welcomeOverlay.classList.remove("open");
+    document.body.style.overflow = "";
+    markWelcomeSeen();
+  }
+
   function toast(message, type = "") {
     const el = document.createElement("div");
     el.className = "toast " + type;
@@ -304,6 +333,8 @@
     } else if (window.DL.demo) {
       toast("Modo demo: os projetos ficam salvos neste navegador.");
     }
+
+    maybeShowWelcome();
   }
 
   catbar.addEventListener("click", (event) => {
@@ -344,8 +375,23 @@
     if (event.target === overlay || event.target.closest("[data-close]")) closeModal();
   });
 
+  if (welcomeOverlay) {
+    welcomeOverlay.addEventListener("click", (event) => {
+      if (event.target.closest("[data-welcome-go]")) {
+        markWelcomeSeen();
+        return;
+      }
+      if (event.target === welcomeOverlay || event.target.closest("[data-welcome-close]")) {
+        closeWelcome();
+      }
+    });
+  }
+
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModal();
+    if (event.key === "Escape") {
+      closeModal();
+      closeWelcome();
+    }
   });
 
   init();

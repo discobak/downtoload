@@ -2759,3 +2759,42 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
     box-sizing: border-box;
   }
 }
+
+/* ---------- Popup de boas-vindas (primeira visita) ---------- */
+.welcome-modal {
+  max-width: 480px;
+  text-align: center;
+  padding: 34px 30px 28px;
+}
+
+.welcome-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+
+.welcome-modal h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+
+.welcome-modal p {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+
+.welcome-modal p b {
+  color: var(--ink);
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
