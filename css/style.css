@@ -2882,24 +2882,32 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   z-index: 3;
 }
 
-.games-pad {
-  width: 132px;
-  height: 132px;
-  margin: 6px auto 18px;
-  background: #2fe673;
-  border-radius: 28px;
-  display: grid;
-  place-items: center;
+.games-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 4px 0 20px;
   position: relative;
   z-index: 2;
 }
 
-.games-pad svg {
-  width: 94px;
-  height: 94px;
+.games-pad {
+  width: 86px;
+  height: 86px;
+  flex: none;
+  background: #1DB954;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
 }
 
-.overlay.open .games-pad {
+.games-pad svg {
+  width: 66px;
+  height: auto;
+}
+
+.overlay.open .games-lockup {
   animation: padFly 0.8s cubic-bezier(0.2, 1.2, 0.35, 1) both;
 }
 
@@ -2934,21 +2942,28 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 }
 
 .games-logo-svg {
-  width: 210px;
+  width: 196px;
   height: auto;
   display: block;
-  margin: 0 auto;
-  position: relative;
-  z-index: 2;
 }
 
-.overlay.open .games-logo-svg {
-  animation: logoPop 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) both;
-}
+@media (max-width: 560px) {
+  .games-lockup {
+    gap: 12px;
+  }
 
-@keyframes logoPop {
-  from { transform: scale(0.6); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  .games-pad {
+    width: 64px;
+    height: 64px;
+  }
+
+  .games-pad svg {
+    width: 50px;
+  }
+
+  .games-logo-svg {
+    width: 150px;
+  }
 }
 
 .games-soon {
