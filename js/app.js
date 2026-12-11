@@ -222,6 +222,26 @@
 
     const variants = project.variants || [];
 
+    const versionGroups = [];
+    variants.forEach((v) => {
+      const ver = String(v.version || "").trim() || String(project.version || "1.0");
+      let g = versionGroups.find((x) => x.version === ver);
+      if (!g) {
+        g = { version: ver, variants: [] };
+        versionGroups.push(g);
+      }
+      g.variants.push(v);
+    });
+
+    const variantRow = (v) => `<div class="variant">
+                <span class="plat-icon">${I.platform(v.platform)}</span>
+                <div class="v-info">
+                  <b>${esc(v.label || v.platform || "Download")}</b>
+                  <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
+                </div>
+                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
+              </div>`;
+
     modal.innerHTML = `
       <div class="modal-head">
         ${iconHtml(project)}
@@ -245,26 +265,22 @@
              <div class="modal-notes">${esc(project.notes)}</div>`
           : ""
       }
-      <div class="modal-section-title">${isSite(project) ? "Visitar" : "Baixar para"}</div>
-      <div class="variant-list">
-        ${
-          variants
-            .map(
-              (v) => `<div class="variant">
-                <span class="plat-icon">${I.platform(v.platform)}</span>
-                <div class="v-info">
-                  <b>${esc(v.label || v.platform || "Download")}</b>
-                  <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
-                </div>
-                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
-              </div>`
-            )
-            .join("") ||
-          `<div class="variant">
+      ${
+        versionGroups.length > 1
+          ? versionGroups
+              .map(
+                (g) => `<div class="modal-section-title">Versão ${esc(g.version)}</div>
+      <div class="variant-list">${g.variants.map(variantRow).join("")}</div>`
+              )
+              .join("")
+          : `<div class="modal-section-title">${isSite(project) ? "Visitar" : "Baixar para"}</div>
+      <div class="variant-list">${
+        variants.map(variantRow).join("") ||
+        `<div class="variant">
             <div class="v-info"><b>Nenhum link cadastrado</b><small>Volte em breve</small></div>
           </div>`
-        }
-      </div>
+      }</div>`
+      }
     `;
 
     paintSolidIcons(modal);

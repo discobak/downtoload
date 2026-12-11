@@ -195,6 +195,7 @@
     return (variants || [])
       .filter((v) => v.url && String(v.url).trim())
       .map((v, i) => ({
+        version: String(v.version || "").trim().slice(0, 20),
         platform: String(v.platform || "Outros").trim().slice(0, 40),
         label: String(v.label || "").trim().slice(0, 80),
         url: String(v.url).trim().slice(0, 2000),
@@ -274,8 +275,18 @@
 
     if (rows.length) {
       const withId = rows.map((v) => Object.assign({}, v, { project_id: pid }));
-      const { error } = await client.from("variants").insert(withId);
-      if (error) throw error;
+      let res = await client.from("variants").insert(withId);
+      // Banco antigo sem a coluna `version`: salva sem ela em vez de falhar.
+      const msg = (res.error && res.error.message) || "";
+      if (res.error && /version/i.test(msg) && /column|schema cache|could not find/i.test(msg)) {
+        const semVersion = withId.map((v) => {
+          const c = Object.assign({}, v);
+          delete c.version;
+          return c;
+        });
+        res = await client.from("variants").insert(semVersion);
+      }
+      if (res.error) throw res.error;
     }
     return pid;
   }

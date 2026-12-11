@@ -2997,3 +2997,60 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   position: relative;
   z-index: 2;
 }
+
+/* ---------- Editor: lista de versões ---------- */
+.version-block {
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.version-block.dragging {
+  opacity: 0.45;
+  border-color: var(--accent);
+}
+
+.version-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.drag-handle {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  flex: none;
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.version-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.v-version {
+  width: 120px;
+}
+
+.version-remove {
+  margin-left: auto;
+  flex: none;
+}
+
+.version-block .variant-list {
+  margin-bottom: 10px;
+}

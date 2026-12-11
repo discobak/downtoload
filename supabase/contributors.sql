@@ -143,6 +143,13 @@ create trigger contributors_guard
 alter table public.projects add column if not exists author_id uuid;
 create index if not exists projects_author_idx on public.projects (author_id);
 
+-- versões por download (editor lista versoes; vazio = versao do projeto)
+alter table public.variants add column if not exists version text not null default '' check (char_length(version) <= 20);
+update public.variants v
+set version = p.version
+from public.projects p
+where v.project_id = p.id and v.version = '';
+
 -- dono sempre preenchido
 alter table public.projects alter column owner set not null;
 alter table public.projects drop constraint if exists projects_owner_nonempty;

@@ -16,7 +16,7 @@
   const adminList = $("#adminList");
   const editorOverlay = $("#editorOverlay");
   const projectForm = $("#projectForm");
-  const variantList = $("#variantList");
+  const versionList = $("#versionList");
   const iconPreview = $("#iconPreview");
   const iconUrl = $("#iconUrl");
   const iconFile = $("#iconFile");
@@ -130,7 +130,84 @@
     return match ? match[1] : "";
   }
 
-  function addVariant(variant = {}) {
+  const dragIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
+
+  function compareVersions(a, b) {
+    const pa = String(a || "").split(".").map((x) => parseInt(x, 10) || 0);
+    const pb = String(b || "").split(".").map((x) => parseInt(x, 10) || 0);
+    const n = Math.max(pa.length, pb.length);
+    for (let i = 0; i < n; i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+
+  function bumpVersion(v) {
+    const parts = String(v || "1.0").split(".").map((x) => parseInt(x, 10));
+    if (!parts.length || parts.some((x) => Number.isNaN(x))) return "1.1";
+    parts[parts.length - 1]++;
+    return parts.join(".");
+  }
+
+  function groupByVersion(project) {
+    const map = new Map();
+    (project.variants || []).forEach((v) => {
+      const ver = String(v.version || "").trim() || String(project.version || "1.0");
+      if (!map.has(ver)) map.set(ver, []);
+      map.get(ver).push(v);
+    });
+    const groups = [...map.entries()].map(([version, variants]) => ({ version, variants }));
+    groups.sort((a, b) => compareVersions(b.version, a.version));
+    return groups;
+  }
+
+  function makeDraggable(block, handle) {
+    handle.draggable = true;
+    handle.addEventListener("dragstart", (e) => {
+      block.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try {
+        e.dataTransfer.setData("text/plain", "");
+      } catch (err) {}
+    });
+    handle.addEventListener("dragend", () => block.classList.remove("dragging"));
+    block.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      const dragging = versionList.querySelector(".dragging");
+      if (!dragging || dragging === block) return;
+      const after = [...versionList.querySelectorAll(".version-block:not(.dragging)")].find((el) => {
+        const r = el.getBoundingClientRect();
+        return e.clientY < r.top + r.height / 2;
+      });
+      if (after) versionList.insertBefore(dragging, after);
+      else versionList.appendChild(dragging);
+    });
+  }
+
+  function addVersion(versionText = "", variants = []) {
+    const block = document.createElement("div");
+    block.className = "version-block";
+    block.innerHTML = `
+      <div class="version-head">
+        <span class="drag-handle" title="Arraste para reordenar">${dragIcon}</span>
+        <label class="version-label">Versão <input class="input v-version" maxlength="20" placeholder="1.0" value="${esc(versionText)}"></label>
+        <button type="button" class="btn ghost version-remove">Remover versão</button>
+      </div>
+      <div class="variant-list"></div>
+      <button type="button" class="btn ghost add-variant-btn">+ Adicionar download</button>`;
+    const list = block.querySelector(".variant-list");
+    (variants.length ? variants : [{}]).forEach((v) => addVariant(v, list));
+    block.querySelector(".add-variant-btn").addEventListener("click", () => addVariant({}, list));
+    block.querySelector(".version-remove").addEventListener("click", () => {
+      block.remove();
+      if (!versionList.querySelector(".version-block")) addVersion("1.0");
+    });
+    makeDraggable(block, block.querySelector(".drag-handle"));
+    versionList.appendChild(block);
+  }
+
+  function addVariant(variant = {}, listEl) {
     const row = document.createElement("div");
     row.className = "variant-row";
     row.innerHTML = `
@@ -191,7 +268,7 @@
     });
 
     row.querySelector(".v-del").addEventListener("click", () => row.remove());
-    variantList.appendChild(row);
+    (listEl || versionList).appendChild(row);
   }
 
   function previewHtml(value) {
@@ -236,7 +313,7 @@
     $("#editorTitle").textContent = project ? "Editar projeto" : "Novo projeto";
 
     projectForm.reset();
-    variantList.innerHTML = "";
+    versionList.innerHTML = "";
     iconUrl.value = "";
     ownerType.value = "discobak";
     ownerInput.value = "";
@@ -267,11 +344,13 @@
       }
       setIcon(project.icon || "app");
 
-      (project.variants || []).forEach(addVariant);
-      if (!(project.variants || []).length) addVariant();
+      const groups = groupByVersion(project);
+      if (groups.length) groups.forEach((g) => addVersion(g.version, g.variants));
+      else addVersion(project.version || "1.0");
     } else {
       fields["category"].value = "Apps";
-      addVariant();
+      fields["version"].value = "1.0";
+      addVersion("1.0");
     }
 
     editorOverlay.classList.add("open");
@@ -497,7 +576,11 @@
     if (event.target.closest("[data-del]")) removeProject(project);
   });
 
-  $("#addVariant").addEventListener("click", () => addVariant());
+  $("#addVersion").addEventListener("click", () => {
+    const blocks = $$(".version-block", versionList);
+    const last = blocks[blocks.length - 1];
+    addVersion(last ? bumpVersion(last.querySelector(".v-version").value) : "1.0");
+  });
 
   iconUrl.addEventListener("input", () => {
     const value = iconUrl.value.trim();
@@ -545,23 +628,33 @@
         );
       }
 
-      const rows = $$(".variant-row", variantList);
+      const blocks = $$(".version-block", versionList);
       const variants = [];
+      let newest = "";
 
-      for (const row of rows) {
-        const urlValue = row.querySelector(".v-url").value.trim();
-        const file = row._file;
-        if (!urlValue && !file) continue;
+      for (const block of blocks) {
+        const ver =
+          block.querySelector(".v-version").value.trim().slice(0, 20) ||
+          fields["version"].value.trim() ||
+          "1.0";
+        if (!newest || compareVersions(ver, newest) > 0) newest = ver;
 
-        if (file) saveBtn.textContent = `Enviando ${file.name}…`;
+        for (const row of $$(".variant-row", block)) {
+          const urlValue = row.querySelector(".v-url").value.trim();
+          const file = row._file;
+          if (!urlValue && !file) continue;
 
-        variants.push({
-          platform: row.querySelector(".v-platform").value,
-          label: row.querySelector(".v-label").value.trim(),
-          url: file ? await window.DL.uploadFile(file) : urlValue,
-          size:
-            row.querySelector(".v-size").value.trim() || (file ? formatBytes(file.size) : "")
-        });
+          if (file) saveBtn.textContent = `Enviando ${file.name}…`;
+
+          variants.push({
+            version: ver,
+            platform: row.querySelector(".v-platform").value,
+            label: row.querySelector(".v-label").value.trim(),
+            url: file ? await window.DL.uploadFile(file) : urlValue,
+            size:
+              row.querySelector(".v-size").value.trim() || (file ? formatBytes(file.size) : "")
+          });
+        }
       }
 
       if (!variants.length) {
@@ -589,7 +682,7 @@
 
       const project = {
         name: fields["name"].value.trim(),
-        version: fields["version"].value.trim() || "1.0",
+        version: newest || fields["version"].value.trim() || "1.0",
         bio: fields["bio"].value.trim(),
         description: fields["description"].value.trim(),
         notes: fields["notes"].value.trim(),
