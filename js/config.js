@@ -22,7 +22,7 @@ window.DOWNTOLOAD_CONFIG = {
   // Contas TOP: painel completo. Qualquer outra conta só publica
   // em DTL Contributors depois de aprovada no painel.
   // (As mesmas contas ficam travadas no banco em supabase/contributors.sql)
-  ADMIN_EMAILS: ["hullamariah@gmail.com", "arthurg.santos@proton.me"],
+  ADMIN_EMAILS: ["hullamariah@gmail.com", "arthurg.santos@proton.me", "zk4yy@proton.me", "windowsntliker@yahoo.com"],
 
   SITE_NAME: "Downtoload"
 };

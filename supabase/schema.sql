@@ -187,7 +187,7 @@ language sql stable
 as $$
   select auth.role() = 'authenticated'
      and lower(coalesce(auth.jwt() ->> 'email', '')) in
-         ('hullamariah@gmail.com', 'arthurg.santos@proton.me');
+         ('hullamariah@gmail.com', 'arthurg.santos@proton.me', 'zk4yy@proton.me', 'windowsntliker@yahoo.com');
 $$;
 
 create or replace function public.is_approved_contributor()
