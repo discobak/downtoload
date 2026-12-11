@@ -2874,22 +2874,53 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   margin-bottom: 10px;
 }
 
-.version-picker-row {
+/* Card com várias versões: hover no Baixar revela as caixas de versão */
+.card-meta,
+.card-foot {
+  transition: transform 0.35s ease;
+}
+
+.card:has(.card-foot:hover) .card-meta,
+.card:has(.card-foot:focus-within) .card-meta {
+  transform: translateY(-4px);
+}
+
+.card-foot {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  align-items: stretch;
 }
 
-.version-picker-row label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-2);
-  flex: none;
+.card-versions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  margin-top: 0;
+  transition: max-height 0.4s ease, opacity 0.3s ease, margin-top 0.4s ease;
 }
 
-.version-picker {
-  width: 200px;
-  max-width: 100%;
-  font-weight: 700;
+.card-foot:hover .card-versions,
+.card-foot:focus-within .card-versions {
+  max-height: 240px;
+  opacity: 1;
+  margin-top: 8px;
+}
+
+.card-version-btn {
+  width: 100%;
+  min-width: 150px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  .card-versions {
+    max-height: none;
+    opacity: 1;
+    margin-top: 8px;
+  }
 }
