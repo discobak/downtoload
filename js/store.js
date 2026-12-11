@@ -7,6 +7,7 @@
       ADMIN_USER: "nonicon",
       ADMIN_EMAIL: "",
       ADMIN_EMAIL_DOMAIN: "downtoload.app",
+      ADMIN_EMAILS: [],
       SITE_NAME: "Downtoload"
     },
     window.DOWNTOLOAD_CONFIG || {}
@@ -113,6 +114,22 @@
     return (data || []).map(normalize);
   }
 
+  async function currentUser() {
+    if (demo) {
+      return sessionStorage.getItem(SESSION_KEY)
+        ? { id: "demo-admin", email: mapEmail(cfg.ADMIN_USER) }
+        : null;
+    }
+    const { data } = await client.auth.getSession();
+    return data.session ? data.session.user : null;
+  }
+
+  async function uidPrefix() {
+    if (demo) return "";
+    const user = await currentUser();
+    return user && user.id ? user.id + "/" : "";
+  }
+
   function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -128,7 +145,7 @@
     const ext = (file.name.split(".").pop() || "png")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "");
-    const path = `icons/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const path = `${await uidPrefix()}icons/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
     const { error } = await client.storage.from("icons").upload(path, file, {
       cacheControl: "31536000",
@@ -161,7 +178,7 @@
       .normalize("NFKD")
       .replace(/[^\w.-]+/g, "-")
       .slice(-70);
-    const path = `files/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+    const path = `${await uidPrefix()}files/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
 
     const { error } = await client.storage.from("files").upload(path, file, {
       cacheControl: "31536000",
@@ -186,6 +203,7 @@
   }
 
   async function saveProject(project, variants, id) {
+    const authorId = project.author_id || (demo ? null : (await currentUser() || {}).id || null);
     const payload = {
       name: project.name,
       bio: project.bio,
@@ -195,7 +213,8 @@
       version: project.version || "1.0",
       category: project.category || "Outros",
       owner: String(project.owner || "").trim() || "Discobak",
-      featured: !!project.featured
+      featured: !!project.featured,
+      author_id: authorId
     };
     const rows = cleanVariants(variants);
 
@@ -220,19 +239,23 @@
       return entry.id;
     }
 
-    // Escreve o projeto. Se o banco ainda não tiver a coluna `owner`
-    // (schema.sql antigo), tenta de novo sem ela em vez de falhar.
+    // Escreve o projeto. Se o banco ainda não tiver as colunas `owner`/
+    // `author_id` (schema.sql antigo), tenta de novo sem elas em vez de falhar.
     async function writeProject() {
       const attempt = (p) =>
         id
           ? client.from("projects").update(p).eq("id", id)
           : client.from("projects").insert(p).select("id").single();
-      let res = await attempt(payload);
-      const msg = (res.error && res.error.message) || "";
-      if (res.error && /owner/i.test(msg) && /column|schema cache|could not find/i.test(msg)) {
-        const semOwner = Object.assign({}, payload);
-        delete semOwner.owner;
-        res = await attempt(semOwner);
+      const body = Object.assign({}, payload);
+      let res = await attempt(body);
+      for (const optional of ["author_id", "owner"]) {
+        const msg = (res.error && res.error.message) || "";
+        if (res.error && new RegExp(optional, "i").test(msg) && /column|schema cache|could not find/i.test(msg)) {
+          delete body[optional];
+          res = await attempt(body);
+        } else {
+          break;
+        }
       }
       if (res.error) throw res.error;
       return id || res.data.id;
@@ -290,31 +313,195 @@
     }
 
     const email = mapEmail(user);
-    const first = await client.auth.signInWithPassword({ email, password });
-    if (!first.error) return first.data.user;
+    const res = await client.auth.signInWithPassword({ email, password });
+    if (!res.error) return res.data.user;
 
-    if (!/invalid login/i.test(first.error.message || "")) {
-      if (/invalid/i.test(first.error.message || "")) throw new Error(emailHint);
-      throw first.error;
+    // Sem auto-signup: criar conta sozinho NÃO pode dar acesso ao painel.
+    // Contas novas nascem em DTL Contributors e ficam pendentes até o dono aprovar.
+    const msg = res.error.message || "";
+    if (/invalid login|invalid credentials/i.test(msg)) {
+      throw new Error("Usuário ou senha incorretos. Se você é contribuidor, entre em DTL Contributors.");
+    }
+    if (/invalid/i.test(msg)) throw new Error(emailHint);
+    throw res.error;
+  }
+
+  function isAdminEmail(email) {
+    if (demo) return true;
+    const alvo = String(email || "").trim().toLowerCase();
+    const lista = (cfg.ADMIN_EMAILS || []).slice();
+    if (cfg.ADMIN_EMAIL) lista.push(cfg.ADMIN_EMAIL);
+    return lista.some((e) => String(e).trim().toLowerCase() === alvo && alvo);
+  }
+
+  const CONTRIB_KEY = "downtoload.contributors.v1";
+  const DEMO_CONTRIB_KEY = "downtoload.demo.contributor";
+
+  function demoContributors() {
+    try {
+      return JSON.parse(localStorage.getItem(CONTRIB_KEY) || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function demoSetContributors(list) {
+    try {
+      localStorage.setItem(CONTRIB_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  async function createContributorRow(profile) {
+    const nome = String(profile.name || "").trim();
+    const email = String(profile.email || "").trim().toLowerCase();
+    if (!nome) throw new Error("Informe seu nome (é o dono que vai aparecer nos seus apps).");
+    if (!email) throw new Error("Informe seu e-mail.");
+
+    if (demo) {
+      const list = demoContributors();
+      if (list.some((c) => c.email === email)) {
+        throw new Error("Você já enviou um pedido com esse e-mail.");
+      }
+      const row = {
+        id: "democ-" + Date.now(),
+        user_id: "demo-contributor",
+        email,
+        name: nome,
+        website: String(profile.website || "").trim(),
+        about: String(profile.about || "").trim(),
+        status: "pending",
+        daily_limit: 3,
+        created_at: new Date().toISOString()
+      };
+      demoSetContributors([row].concat(list));
+      try {
+        sessionStorage.setItem(DEMO_CONTRIB_KEY, email);
+      } catch (e) {}
+      return row;
     }
 
-    // Primeiro acesso: tenta criar o usuário admin automaticamente.
-    const signup = await client.auth.signUp({ email, password });
-    if (signup.error) {
-      if (/already registered/i.test(signup.error.message || "")) {
-        throw new Error("Usuário ou senha incorretos.");
-      }
-      if (/invalid|not authorized|rate limit|sending/i.test(signup.error.message || "")) {
-        throw new Error(emailHint);
-      }
-      throw signup.error;
+    const user = await currentUser();
+    if (!user) {
+      throw new Error("Entre com a sua conta primeiro (use o formulário de login desta página).");
     }
-    if (!signup.data.session) {
+    const { data, error } = await client
+      .from("contributors")
+      .insert({
+        user_id: user.id,
+        email,
+        name: nome,
+        website: String(profile.website || "").trim(),
+        about: String(profile.about || "").trim(),
+        status: "pending",
+        daily_limit: 3
+      })
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "23505" || /duplicate/i.test(error.message || "")) {
+        throw new Error("Você já enviou um pedido com esse e-mail.");
+      }
       throw new Error(
-        'Conta criada, mas falta confirmar o e-mail. Desative "Confirm email" em Authentication → Providers → Email ou confirme o usuário no painel do Supabase.'
+        error.message +
+          " — se o banco ainda não tem a tabela `contributors`, rode supabase/contributors.sql no SQL Editor."
       );
     }
-    return signup.data.session.user;
+    return data;
+  }
+
+  async function signUpContributor(profile) {
+    if (demo) return createContributorRow(profile);
+
+    const email = String(profile.email || "").trim().toLowerCase();
+    const senha = String(profile.password || "");
+    if (senha.length < 6) throw new Error("A senha precisa de pelo menos 6 caracteres.");
+
+    const { data, error } = await client.auth.signUp({
+      email,
+      password: senha,
+      options: { data: { name: String(profile.name || "").trim() } }
+    });
+    if (error) {
+      if (/already registered|already exists/i.test(error.message || "")) {
+        throw new Error("Esse e-mail já tem conta. Use “Já tenho conta” acima para entrar.");
+      }
+      if (/invalid|not authorized|rate limit|sending/i.test(error.message || "")) {
+        throw new Error(emailHint);
+      }
+      throw error;
+    }
+    if (!data.session) {
+      throw new Error(
+        'Conta criada, mas falta confirmar o e-mail. Depois de confirmar, entre acima e complete o pedido. ' +
+          '(Para não precisar confirmar, desligue “Confirm email” em Authentication → Providers → Email.)'
+      );
+    }
+    return createContributorRow(Object.assign({}, profile, { email }));
+  }
+
+  async function getMyContributor() {
+    if (demo) {
+      let email = null;
+      try {
+        email = sessionStorage.getItem(DEMO_CONTRIB_KEY);
+      } catch (e) {}
+      if (!email) return null;
+      return demoContributors().find((c) => c.email === email) || null;
+    }
+
+    const user = await currentUser();
+    if (!user) return null;
+
+    const byId = await client.from("contributors").select("*").eq("user_id", user.id).maybeSingle();
+    if (byId.data) return byId.data;
+
+    const email = String(user.email || "").trim().toLowerCase();
+    const byEmail = await client.from("contributors").select("*").eq("email", email).maybeSingle();
+    if (byEmail.data && !byEmail.data.user_id) {
+      const linked = await client
+        .from("contributors")
+        .update({ user_id: user.id })
+        .eq("id", byEmail.data.id)
+        .select("*")
+        .maybeSingle();
+      return linked.data || byEmail.data;
+    }
+    return byEmail.data || null;
+  }
+
+  async function listContributors() {
+    if (demo) return demoContributors();
+    const { data, error } = await client
+      .from("contributors")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function setContributorStatus(id, status, dailyLimit) {
+    if (demo) {
+      const list = demoContributors().map((c) =>
+        c.id === id
+          ? Object.assign({}, c, {
+              status,
+              daily_limit: dailyLimit == null ? c.daily_limit : dailyLimit
+            })
+          : c
+      );
+      demoSetContributors(list);
+      return list.find((c) => c.id === id) || null;
+    }
+    const patch = { status };
+    if (dailyLimit != null) patch.daily_limit = dailyLimit;
+    const { data, error } = await client
+      .from("contributors")
+      .update(patch)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+    if (error) throw error;
+    return data;
   }
 
   async function signOut() {
@@ -352,6 +539,13 @@
     signIn,
     signOut,
     getSession,
-    mapEmail
+    mapEmail,
+    isAdminEmail,
+    currentUser,
+    signUpContributor,
+    createContributorRow,
+    getMyContributor,
+    listContributors,
+    setContributorStatus
   };
 })();

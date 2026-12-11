@@ -19,5 +19,10 @@ window.DOWNTOLOAD_CONFIG = {
   ADMIN_EMAIL: "",
   ADMIN_EMAIL_DOMAIN: "downtoload.app",
 
+  // Contas TOP: painel completo. Qualquer outra conta só publica
+  // em DTL Contributors depois de aprovada no painel.
+  // (As mesmas contas ficam travadas no banco em supabase/contributors.sql)
+  ADMIN_EMAILS: ["hullamariah@gmail.com", "arthurg.santos@proton.me"],
+
   SITE_NAME: "Downtoload"
 };

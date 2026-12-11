@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DTL Contributors — Downtoload</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin-body">
+
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="index.html" aria-label="Downtoload — início">
+        <img class="brand-icon" src="assets/logo.svg" alt="">
+        <img class="brand-logo" src="assets/dtl-logo.svg" alt="Downtoload">
+      </a>
+      <div class="top-actions">
+        <a class="btn ghost" href="index.html">← Voltar ao site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="contrib-wrap">
+    <div class="contrib-head">
+      <h1>DTL Contributors</h1>
+      <p>Publique seu app, jogo ou ferramenta no Downtoload. Depois da aprovação do dono do site, você publica direto — com o seu nome como dono, até <b>3 publicações novas por dia</b>.</p>
+    </div>
+
+    <!-- conta TOP logada -->
+    <section class="contrib-card" id="adminShortcut" hidden>
+      <div class="contrib-status-big">Você entrou como admin</div>
+      <p class="card-sub">Sua conta tem o painel completo. Use o botão Nova publicação do Painel (contribuidores publicam por esta página).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn primary" href="admin.html">Ir para o Painel</a>
+        <button class="btn ghost logout-btn" type="button">Sair</button>
+      </div>
+    </section>
+
+    <!-- visitante / pedido -->
+    <section id="gateView">
+      <div class="contrib-card" id="loginCardWrap">
+        <h2>Já tenho conta</h2>
+        <p class="card-sub">Entre para ver o status do seu pedido ou publicar, se já foi aprovado.</p>
+        <div class="login-error" id="loginError" role="alert"></div>
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginEmail">E-mail</label>
+            <input class="input" id="loginEmail" type="email" placeholder="seu@email.com" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="loginPass">Senha</label>
+            <input class="input" id="loginPass" type="password" placeholder="••••••" autocomplete="current-password" required>
+          </div>
+          <button class="btn primary" style="width:100%" type="submit" id="loginBtn">Entrar</button>
+        </form>
+      </div>
+
+      <div class="contrib-card">
+        <h2 id="applyTitle">Quero ser contribuidor</h2>
+        <p class="card-sub" id="applySub">Preencha e envie. Seu pedido vai para o painel do dono; você só começa a publicar depois da aprovação.</p>
+        <div class="login-error" id="applyError" role="alert"></div>
+        <form id="applyForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="applyName">Seu nome (dono das publicações) *</label>
+              <input class="input" id="applyName" maxlength="60" placeholder="Ex: Studio X, fulano…" required>
+            </div>
+            <div class="field">
+              <label for="applyEmail">E-mail *</label>
+              <input class="input" id="applyEmail" type="email" placeholder="seu@email.com" autocomplete="email" required>
+            </div>
+            <div class="field" id="applyPasswordWrap">
+              <label for="applyPass">Senha *</label>
+              <input class="input" id="applyPass" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+            </div>
+            <div class="field">
+              <label for="applyWebsite">Site / GitHub (opcional)</label>
+              <input class="input" id="applyWebsite" placeholder="https://github.com/voce">
+            </div>
+            <div class="field span2">
+              <label for="applyAbout">O que você cria / pretende publicar? *</label>
+              <textarea class="input" id="applyAbout" maxlength="600" placeholder="Ex: faço jogos indie para Android, quero publicar meu RPG…" required></textarea>
+            </div>
+          </div>
+          <label class="rules">
+            <input type="checkbox" id="applyRules">
+            <span>Li e aceito: só publico projetos meus, sem malware; o dono aparece como eu; limite de <b>3 publicações novas por dia</b>; o dono do site pode recusar meu pedido ou remover publicações.</span>
+          </label>
+          <button class="btn primary" style="width:100%" type="submit" id="applyBtn">Enviar pedido</button>
+          <button class="btn ghost logout-btn" type="button" id="applyLogout" hidden style="width:100%;margin-top:8px">Sair desta conta</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- pendente / recusado -->
+    <section class="contrib-card" id="statusView" hidden>
+      <div class="contrib-status-big" id="statusTitle">Pedido em análise</div>
+      <p class="card-sub" id="statusText"></p>
+      <button class="btn ghost logout-btn" type="button">Sair</button>
+    </section>
+
+    <!-- aprovado: publicar -->
+    <section id="contribView" hidden>
+      <div class="contrib-card">
+        <h2 id="helloName">Minhas contribuições</h2>
+        <p class="contrib-counter" id="todayCounter">Carregando…</p>
+        <p class="card-sub" style="margin-bottom:0">Você só edita e exclui as suas publicações. O campo <b>Dono</b> fica travado no seu nome.</p>
+        <div style="margin-top:12px">
+          <button class="btn ghost logout-btn" type="button">Sair</button>
+        </div>
+      </div>
+
+      <div class="contrib-card">
+        <h2 id="publishTitle">Nova publicação</h2>
+        <p class="card-sub">Preencha tudo e publique. Editar uma publicação existente não conta no limite diário.</p>
+        <div class="login-error" id="publishError" role="alert"></div>
+        <form id="publishForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="pName">Nome *</label>
+              <input class="input" id="pName" maxlength="80" placeholder="Ex: Phoenix" required>
+            </div>
+            <div class="field">
+              <label for="pVersion">Versão</label>
+              <input class="input" id="pVersion" maxlength="20" placeholder="Ex: 1.0">
+            </div>
+            <div class="field span2">
+              <label for="pBio">Bio curta *</label>
+              <textarea class="input" id="pBio" maxlength="200" placeholder="Uma frase que resume o projeto" required></textarea>
+            </div>
+            <div class="field span2">
+              <label for="pDesc">Descrição completa</label>
+              <textarea class="input" id="pDesc" placeholder="Detalhes, requisitos, o que vem incluso…" style="min-height:110px"></textarea>
+            </div>
+            <div class="field span2">
+              <label for="pNotes">Observações / como usar</label>
+              <textarea class="input" id="pNotes" placeholder="Ex: extraia a pasta, abra install.exe…" style="min-height:80px"></textarea>
+            </div>
+            <div class="field">
+              <label for="categorySelect">Categoria</label>
+              <select class="input" id="categorySelect"></select>
+            </div>
+            <div class="field">
+              <label for="ownerDisplay">Dono (travado)</label>
+              <input class="input contrib-owner-locked" id="ownerDisplay" disabled>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend>ÍCONE</legend>
+            <div class="icon-editor">
+              <div class="icon-preview" id="iconPreview"></div>
+              <div class="icon-controls">
+                <input class="input" id="iconUrl" placeholder="URL da imagem (https://…)" aria-label="URL do ícone">
+                <label class="file-btn" for="iconFile">Enviar imagem (máx. 2 MB)
+                  <input type="file" id="iconFile" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
+                </label>
+              </div>
+            </div>
+            <div class="icon-picker" id="iconPicker"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>DOWNLOAD</legend>
+            <div id="variantList"></div>
+            <button type="button" class="btn ghost" id="addVariant" style="margin-top:8px">+ Adicionar download</button>
+            <p class="hint">
+              Envie APK, EXE, MSI, ZIP, DMG, AppImage… direto do PC (até <b>50 MB</b>) ou cole um link externo.
+            </p>
+          </fieldset>
+
+          <div class="form-foot">
+            <button type="button" class="btn ghost" id="cancelEditBtn" hidden>Cancelar edição</button>
+            <button type="submit" class="btn primary" id="publishBtn">Publicar</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="contrib-card">
+        <h2>Publicadas por mim</h2>
+        <p class="card-sub">Toque em editar para corrigir nome, ícone ou link de download.</p>
+        <div class="admin-list" id="myList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/contribuir.js"></script>
+</body>
+</html>

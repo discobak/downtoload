@@ -38,6 +38,12 @@
 
       <div class="login-error" id="loginError" role="alert"></div>
 
+      <div class="demo-note" id="notAdminNote" hidden style="background:var(--danger-bg);border-color:var(--danger);color:var(--danger)">
+        Esta conta é de <b>contribuidor</b>, não de admin. Publique pela página
+        <a href="contribuir.html" style="color:inherit;text-decoration:underline">DTL Contributors</a>.
+        <button class="btn ghost" id="notAdminLogout" type="button" style="margin-top:10px;width:100%">Sair desta conta</button>
+      </div>
+
       <form id="loginForm">
         <div class="field">
           <label for="user">Usuário ou e-mail</label>
@@ -74,6 +80,14 @@
       <div class="stat-card"><b id="dashProjects">0</b><span>projetos publicados</span></div>
       <div class="stat-card"><b id="dashVariants">0</b><span>links de download</span></div>
       <div class="stat-card"><b id="dashFeatured">0</b><span>em destaque</span></div>
+    </div>
+
+    <div class="contrib-admin" id="contributorsBox">
+      <div class="contrib-admin-head">
+        <h2>Contribuidores<span class="badge-count" id="pendingBadge" hidden>0</span></h2>
+        <p>Pedidos de publicação. Ao aprovar, a pessoa publica pela página DTL Contributors (padrão: 3 apps novos por dia, dono travado no nome dela).</p>
+      </div>
+      <div id="contributorList"></div>
     </div>
 
     <div class="admin-list" id="adminList"></div>

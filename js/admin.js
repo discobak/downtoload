@@ -335,16 +335,82 @@
     renderList();
   }
 
+  function renderContributors(list) {
+    const box = $("#contributorList");
+    const pendentes = list.filter((c) => c.status === "pending").length;
+    const badge = $("#pendingBadge");
+    badge.hidden = !pendentes;
+    badge.textContent = pendentes;
+
+    if (!list.length) {
+      box.innerHTML = `<div class="empty" style="padding:18px">
+        <b>Nenhum pedido ainda</b>
+        <p>Quando alguém se candidatar em DTL Contributors, o pedido aparece aqui.</p>
+      </div>`;
+      return;
+    }
+
+    box.innerHTML = list
+      .map((c) => {
+        const data = c.created_at ? new Date(c.created_at).toLocaleDateString("pt-BR") : "";
+        const statusChip =
+          c.status === "approved"
+            ? '<span class="chip-free">APROVADO · ' + esc(c.daily_limit) + '/DIA</span>'
+            : c.status === "rejected"
+              ? '<span class="chip-version">RECUSADO</span>'
+              : '<span class="chip-version">PENDENTE</span>';
+        return `<div class="contributor-row" data-id="${esc(c.id)}">
+          <div class="ar-info">
+            <b>${esc(c.name)} ${statusChip}</b>
+            <small>${esc(c.email)}${data ? " · " + esc(data) : ""}${
+          c.website ? ' · <a href="' + esc(c.website) + '" target="_blank" rel="noopener" style="color:var(--accent)">' + esc(c.website) + "</a>" : ""
+        }</small>
+            ${c.about ? `<small style="display:block;margin-top:2px">${esc(c.about)}</small>` : ""}
+          </div>
+          <div class="contrib-row-actions">
+            ${
+              c.status !== "approved"
+                ? `<button class="mini-btn" type="button" data-approve>Aprovar</button>`
+                : ""
+            }
+            ${
+              c.status !== "rejected"
+                ? `<button class="mini-btn danger" type="button" data-reject>Recusar</button>`
+                : ""
+            }
+          </div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  async function refreshContributors() {
+    try {
+      renderContributors(await window.DL.listContributors());
+    } catch (error) {
+      console.error(error);
+      $("#contributorList").innerHTML = `<div class="empty" style="padding:18px">
+        <b>Não carregou</b>
+        <p>Rode supabase/contributors.sql no SQL Editor do Supabase e recarregue.</p>
+      </div>`;
+      $("#pendingBadge").hidden = true;
+    }
+  }
+
   async function showApp() {
     const session = await window.DL.getSession();
-    if (session) {
+    const isTop = session && window.DL.isAdminEmail(session.user && session.user.email);
+    if (isTop) {
+      $("#notAdminNote").hidden = true;
       loginView.hidden = true;
       dashView.hidden = false;
       await refresh();
+      await refreshContributors();
     } else {
       loginView.hidden = false;
       dashView.hidden = true;
-      $("#demoNote").hidden = !window.DL.demo;
+      $("#notAdminNote").hidden = !session;
+      $("#demoNote").hidden = !window.DL.demo || !!session;
     }
   }
 
@@ -387,6 +453,37 @@
     await window.DL.signOut();
     projects = [];
     await showApp();
+  });
+
+  $("#notAdminLogout").addEventListener("click", async () => {
+    await window.DL.signOut();
+    await showApp();
+  });
+
+  $("#contributorList").addEventListener("click", async (event) => {
+    const row = event.target.closest(".contributor-row");
+    if (!row) return;
+    const id = row.dataset.id;
+
+    try {
+      if (event.target.closest("[data-approve]")) {
+        const limiteTxt = prompt("Quantas publicações novas por dia?", "3");
+        if (limiteTxt === null) return;
+        const limite = Math.max(0, parseInt(limiteTxt, 10) || 0);
+        await window.DL.setContributorStatus(id, "approved", limite);
+        toast("Contribuidor aprovado. Ele já pode publicar em DTL Contributors.", "ok");
+      } else if (event.target.closest("[data-reject]")) {
+        if (!confirm("Recusar este contribuidor? Ele não vai conseguir publicar.")) return;
+        await window.DL.setContributorStatus(id, "rejected", 0);
+        toast("Contribuidor recusado.");
+      } else {
+        return;
+      }
+      await refreshContributors();
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "Erro ao salvar.", "err");
+    }
   });
 
   $("#newBtn").addEventListener("click", () => openEditor(null));
