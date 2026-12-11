@@ -174,7 +174,8 @@ create policy "files auth delete" on storage.objects
 --  * Contas TOP (painel completo): hullamariah@gmail.com e arthurg.santos@proton.me
 --  * Contribuidor aprovado: publica até daily_limit (3) apps NOVOS por dia,
 --    com o dono travado no nome dele, e só edita/exclui os próprios apps.
---  * Pendente/recusado: não escreve nada.
+--  * Aprovação automática ao se candidatar (nasce 'approved').
+--  * Recusado/revogado no painel: não escreve nada.
 -- =====================================================================
 
 -- ---------------------------------------------------------------- funções
@@ -251,11 +252,12 @@ create policy "contributors select own or admin" on public.contributors
   );
 
 drop policy if exists "contributors insert own pending" on public.contributors;
-create policy "contributors insert own pending" on public.contributors
+drop policy if exists "contributors insert own approved" on public.contributors;
+create policy "contributors insert own approved" on public.contributors
   for insert to authenticated
   with check (
     user_id = auth.uid()
-    and status = 'pending'
+    and status = 'approved'
     and lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   );
 

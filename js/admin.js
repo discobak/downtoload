@@ -344,8 +344,8 @@
 
     if (!list.length) {
       box.innerHTML = `<div class="empty" style="padding:18px">
-        <b>Nenhum pedido ainda</b>
-        <p>Quando alguém se candidatar em DTL Contributors, o pedido aparece aqui.</p>
+        <b>Ninguém por aqui ainda</b>
+        <p>Quando alguém se candidatar em DTL Contributors, a conta aparece aqui (aprovada automaticamente).</p>
       </div>`;
       return;
     }

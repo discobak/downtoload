@@ -369,7 +369,7 @@
         name: nome,
         website: String(profile.website || "").trim(),
         about: String(profile.about || "").trim(),
-        status: "pending",
+        status: "approved",
         daily_limit: 3,
         created_at: new Date().toISOString()
       };
@@ -392,7 +392,7 @@
         name: nome,
         website: String(profile.website || "").trim(),
         about: String(profile.about || "").trim(),
-        status: "pending",
+        status: "approved",
         daily_limit: 3
       })
       .select("*")

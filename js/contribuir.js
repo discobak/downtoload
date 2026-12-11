@@ -428,10 +428,10 @@
     try {
       if (incompleteMode) {
         await window.DL.createContributorRow(profile);
-        toast("Pedido enviado! Agora é só esperar a aprovação.", "ok");
+        toast("Conta aprovada! Já pode publicar.", "ok");
       } else {
         await window.DL.signUpContributor(profile);
-        toast("Pedido enviado! Agora é só esperar a aprovação.", "ok");
+        toast("Conta aprovada! Já pode publicar.", "ok");
       }
       $("#applyForm").reset();
       await refreshView();
