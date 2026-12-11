@@ -198,7 +198,12 @@
         version: String(v.version || "").trim().slice(0, 20),
         platform: String(v.platform || "Outros").trim().slice(0, 40),
         label: String(v.label || "").trim().slice(0, 80),
-        url: String(v.url).trim().slice(0, 2000),
+        url: (function () {
+          const u = String(v.url || "").trim();
+          const full =
+            /^(https?:)?\/\//i.test(u) || /^(data:|mailto:|tel:|#|\/)/i.test(u) ? u : "https://" + u;
+          return full.slice(0, 2000);
+        })(),
         size: String(v.size || "").trim().slice(0, 40),
         sort_order: i
       }));

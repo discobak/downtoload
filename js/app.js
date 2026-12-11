@@ -124,6 +124,15 @@
 
   const isSite = (project) => String(project.category || "") === "Sites";
 
+  // Link sem esquema ("yahoo-core.vercel.app") vira relativo e quebra —
+  // completa com https:// na hora de exibir/clicar.
+  const hrefOf = (url) => {
+    const u = String(url || "").trim();
+    if (!u) return u;
+    if (/^(https?:)?\/\//i.test(u) || /^(data:|mailto:|tel:|#|\/)/i.test(u)) return u;
+    return "https://" + u;
+  };
+
   const star = () => `<span class="star-ico">${I.icons.star}</span> `;
 
   const platformsOf = (project) =>
@@ -164,7 +173,7 @@
       <div class="card-foot">
         ${
           first
-            ? `<button class="btn-dl" data-download="${esc(first.url)}">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</button>`
+            ? `<button class="btn-dl" data-download="${esc(hrefOf(first.url))}">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</button>`
             : `<button class="btn-dl soon">Em breve</button>`
         }
         ${
@@ -240,7 +249,7 @@
                   <b>${esc(v.label || v.platform || "Download")}</b>
                   <small>${esc(v.platform || "")}${v.size ? " · " + esc(v.size) : ""}</small>
                 </div>
-                <a class="btn-dl" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
+                <a class="btn-dl" href="${esc(hrefOf(v.url))}" target="_blank" rel="noopener noreferrer">${isSite(project) ? extIcon() : dlIcon()} ${isSite(project) ? "Visitar" : "Baixar"}</a>
               </div>`;
   }
 
