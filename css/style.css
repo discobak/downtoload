@@ -2489,6 +2489,10 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   font-weight: 700;
 }
 
+.footer-panel-btn {
+  margin-top: 14px;
+}
+
 @media (max-width: 560px) {
   .footer-brand {
     font-size: 34px;
