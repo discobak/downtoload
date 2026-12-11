@@ -43,9 +43,76 @@
   }
 
   function iconHtml(project, cls = "") {
-    return `<div class="icon-tile ${cls}" style="--h:${hue(project.name)}">${iconInner(
+    const imgCls = isImg(project.icon) ? " has-img" : "";
+    return `<div class="icon-tile ${cls}${imgCls}" style="--h:${hue(project.name)}">${iconInner(
       project.icon
     )}</div>`;
+  }
+
+  // Logo de cor sólida: o tile assume a cor dominante das bordas da imagem,
+  // então os cantos transparentes/Arredondados somem na mesma cor.
+  function edgeColor(img) {
+    try {
+      const s = 32;
+      const cv = document.createElement("canvas");
+      cv.width = s;
+      cv.height = s;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, s, s);
+      const px = ctx.getImageData(0, 0, s, s).data;
+      const buckets = new Map();
+      let opaque = 0;
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          if (x !== 0 && y !== 0 && x !== s - 1 && y !== s - 1) continue;
+          const i = (y * s + x) * 4;
+          if (px[i + 3] < 180) continue;
+          opaque++;
+          const key = [px[i] >> 5, px[i + 1] >> 5, px[i + 2] >> 5].join(",");
+          const b = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+          b.n++;
+          b.r += px[i];
+          b.g += px[i + 1];
+          b.b += px[i + 2];
+          buckets.set(key, b);
+        }
+      }
+      if (opaque < 16) return null;
+      let best = null;
+      buckets.forEach((b) => {
+        if (!best || b.n > best.n) best = b;
+      });
+      if (!best || best.n / opaque < 0.45) return null;
+      return `rgb(${Math.round(best.r / best.n)}, ${Math.round(best.g / best.n)}, ${Math.round(
+        best.b / best.n
+      )})`;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function paintSolidIcons(root) {
+    root.querySelectorAll(".icon-tile.has-img").forEach((tile) => {
+      const img = tile.querySelector("img");
+      if (!img) return;
+      const paint = (el) => {
+        const cor = edgeColor(el);
+        if (!cor) return false;
+        tile.style.background = cor;
+        tile.style.borderColor = cor;
+        return true;
+      };
+      const attempt = () => {
+        if (paint(img)) return;
+        // Imagem de outra origem sem CORS "suja" o canvas: tenta de novo com CORS.
+        const retry = new Image();
+        retry.crossOrigin = "anonymous";
+        retry.onload = () => paint(retry);
+        retry.src = img.src;
+      };
+      if (img.complete && img.naturalWidth) attempt();
+      else img.addEventListener("load", attempt, { once: true });
+    });
   }
 
   const dlIcon = () =>
@@ -119,6 +186,7 @@
       </div>`;
     } else {
       grid.innerHTML = list.map(card).join("");
+      paintSolidIcons(grid);
     }
 
     resultInfo.textContent = `${list.length} ${
@@ -191,6 +259,7 @@
       </div>
     `;
 
+    paintSolidIcons(modal);
     overlay.classList.add("open");
     document.body.style.overflow = "hidden";
   }
