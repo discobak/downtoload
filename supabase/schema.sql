@@ -178,6 +178,9 @@ create policy "files auth delete" on storage.objects
 -- =====================================================================
 
 -- ---------------------------------------------------------------- funções
+-- (check desligado: estas funções leem `contributors`, criada logo abaixo)
+set check_function_bodies = off;
+
 create or replace function public.is_top_admin()
 returns boolean
 language sql stable
@@ -213,6 +216,8 @@ as $$
     where p.id = pid and p.author_id = auth.uid()
   ) and public.is_approved_contributor();
 $$;
+
+set check_function_bodies = on;
 
 -- ------------------------------------------------------------- contributors
 create table if not exists public.contributors (
