@@ -135,7 +135,7 @@
     row.className = "variant-row";
     row.innerHTML = `
       <select class="input v-platform">${platformOptions(variant.platform || "Android")}</select>
-      <input class="input v-label" placeholder="Rótulo (APK, instalador…)" value="${esc(variant.label || "")}">
+      <input class="input v-label" maxlength="80" placeholder="Rótulo (APK, instalador…)" value="${esc(variant.label || "")}">
       <div class="v-source">
         <input class="input v-url" placeholder="Link ou envie o arquivo…" value="${esc(variant.url || "")}">
         <label class="v-file" title="Enviar arquivo do PC (APK, ZIP, EXE, DMG…)">

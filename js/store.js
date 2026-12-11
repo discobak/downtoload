@@ -191,13 +191,14 @@
   }
 
   function cleanVariants(variants) {
+    // Corta nos limites do banco pra nunca violar check constraint (label<=80 etc.).
     return (variants || [])
       .filter((v) => v.url && String(v.url).trim())
       .map((v, i) => ({
-        platform: v.platform || "Outros",
-        label: v.label || "",
-        url: String(v.url).trim(),
-        size: v.size || "",
+        platform: String(v.platform || "Outros").trim().slice(0, 40),
+        label: String(v.label || "").trim().slice(0, 80),
+        url: String(v.url).trim().slice(0, 2000),
+        size: String(v.size || "").trim().slice(0, 40),
         sort_order: i
       }));
   }
@@ -205,14 +206,14 @@
   async function saveProject(project, variants, id) {
     const authorId = project.author_id || (demo ? null : (await currentUser() || {}).id || null);
     const payload = {
-      name: project.name,
-      bio: project.bio,
+      name: String(project.name || "").trim().slice(0, 80),
+      bio: String(project.bio || "").trim().slice(0, 200),
       description: project.description || "",
       notes: project.notes || "",
-      icon: project.icon || "app",
-      version: project.version || "1.0",
-      category: project.category || "Outros",
-      owner: String(project.owner || "").trim() || "Discobak",
+      icon: String(project.icon || "app").slice(0, 2000),
+      version: String(project.version || "1.0").trim().slice(0, 20),
+      category: String(project.category || "Outros").trim().slice(0, 40),
+      owner: String(project.owner || "").trim().slice(0, 60) || "Discobak",
       featured: !!project.featured,
       author_id: authorId
     };
