@@ -2949,9 +2949,9 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
 
 .games-logo {
   font-family: "GTLBlock", var(--font);
-  font-size: 76px;
+  font-size: 94px;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
   color: var(--ink);
   white-space: nowrap;
   transform: skewX(-6deg);
@@ -2976,7 +2976,7 @@ body.play-in .card:nth-child(n + 6) { animation-delay: 0.58s; }
   }
 
   .games-logo {
-    font-size: 56px;
+    font-size: 68px;
   }
 }
 
